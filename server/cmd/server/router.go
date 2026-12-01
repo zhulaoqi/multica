@@ -2390,6 +2390,38 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 			// Squad leader evaluation (writes to activity_log)
 			r.Post("/api/issues/{id}/squad-evaluated", h.RecordSquadLeaderEvaluation)
 
+			// Structured squad delegation (leader -> worker taskflow).
+			r.Route("/api/issues/{id}/delegations", func(r chi.Router) {
+				r.Get("/", h.ListIssueDelegations)
+				r.Post("/", h.CreateDelegation)
+			})
+			// Task DAG: an edge (issue -> depends-on) parks the dependent's
+			// runs at claim time until the prerequisite is closed.
+			r.Route("/api/issues/{id}/dependencies", func(r chi.Router) {
+				r.Get("/", h.ListIssueDependencies)
+				r.Post("/", h.AddIssueDependency)
+				r.Delete("/{dependsOnId}", h.RemoveIssueDependency)
+			})
+			r.Route("/api/delegations/{delegationId}", func(r chi.Router) {
+				r.Get("/", h.GetDelegation)
+				r.Post("/submit", h.SubmitDelegation)
+				r.Post("/accept", h.AcceptDelegation)
+				r.Post("/reject", h.RejectDelegation)
+				r.Post("/cancel", h.CancelDelegation)
+			})
+
+			// HITL attention requests: an agent asks a human a structured
+			// question; the inbox answer wakes the agent.
+			r.Route("/api/attention", func(r chi.Router) {
+				r.Get("/", h.ListAttentionRequests)
+				r.Post("/", h.AskAttention)
+				r.Route("/{attentionId}", func(r chi.Router) {
+					r.Get("/", h.GetAttentionRequest)
+					r.With(handler.RequireHumanActor).Post("/answer", h.AnswerAttention)
+					r.Post("/cancel", h.CancelAttention)
+				})
+			})
+
 			// Autopilots
 			r.Route("/api/autopilots", func(r chi.Router) {
 				r.Get("/", h.ListAutopilots)

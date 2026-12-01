@@ -83,7 +83,17 @@
     "dispatch_completed": "部門派活已完成",
     "autopilot_quota_exceeded": "自動化執行次數已用完",
     "squad_leader_failed": "小隊隊長任務失敗",
-    "dispatch_failed": "部門派活失敗"
+    "dispatch_failed": "部門派活失敗",
+    "agent_attention": "需要你決定"
+  },
+  "attention": {
+    "question_from": "來自 {{agent}} 的提問",
+    "deadline": "請在 {{time}} 前回答",
+    "answered": "回答：{{answer}}",
+    "timed_out": "截止前無人回答，已通知智慧體自行決定。",
+    "cancelled": "智慧體已撤回該請求。",
+    "answer_placeholder": "輸入你的回答…",
+    "submit": "傳送回答"
   },
   "labels": {
     "set_status_to": "狀態設為",
@@ -103,7 +113,8 @@
   "toasts": {
     "source_context_retry_started": "已使用原始上下文開始重試",
     "archived": "已歸檔通知",
-    "unarchived": "已恢復通知"
+    "unarchived": "已恢復通知",
+    "answer_sent": "回答已傳送"
   },
   "errors": {
     "archived_lookup_failed": "無法載入連結指向的通知",
@@ -119,6 +130,8 @@
     "archive_completed_failed": "歸檔已完成失敗",
     "unarchive_failed": "取消歸檔失敗",
     "archived_load_failed": "無法載入已歸檔通知",
-    "filters_load_failed": "無法載入篩選項"
+    "filters_load_failed": "無法載入篩選項",
+    "answer_attention_failed": "傳送回答失敗",
+    "attention_not_open": "該請求已不再開放"
   }
 }

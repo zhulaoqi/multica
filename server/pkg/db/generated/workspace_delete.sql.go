@@ -254,7 +254,9 @@ func (q *Queries) DeleteWorkspaceConnections(ctx context.Context, workspaceID pg
 }
 
 const deleteWorkspaceIssueRoots = `-- name: DeleteWorkspaceIssueRoots :exec
-WITH deleted_intake_blockers AS (
+WITH deleted_attention_requests AS (
+ DELETE FROM attention_request WHERE workspace_id=$1
+), deleted_intake_blockers AS (
  DELETE FROM intake_blocker WHERE workspace_id=$1
 ), deleted_intake_requests AS (
  DELETE FROM intake_request WHERE workspace_id=$1
@@ -655,7 +657,15 @@ func (q *Queries) DeleteWorkspaceRuntimesAndProjects(ctx context.Context, worksp
 }
 
 const deleteWorkspaceSquadsAndSkills = `-- name: DeleteWorkspaceSquadsAndSkills :exec
-WITH deleted_squads AS (
+WITH deleted_delegation_submissions AS (
+    DELETE FROM squad_delegation_submission
+    WHERE squad_delegation_submission.workspace_id = $1
+),
+deleted_delegations AS (
+    DELETE FROM squad_delegation
+    WHERE squad_delegation.workspace_id = $1
+),
+deleted_squads AS (
     DELETE FROM squad WHERE squad.workspace_id = $1
 ),
 deleted_skill_versions AS (

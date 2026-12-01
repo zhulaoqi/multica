@@ -3287,6 +3287,12 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 			}
 		}
 
+		// Structured delegation worker brief. Keyed on the (child issue,
+		// worker agent) pair, not the task row, so the initial run, a
+		// coalesced pending task, and an automatic retry all receive the
+		// goal/acceptance protocol. The same call acks assigned -> acked.
+		h.injectDelegationWorkerBrief(r.Context(), r, issue, task, &resp)
+
 		projectCtx, projectErr := h.resolveClaimProjectContext(r.Context(), issue.ProjectID, issue.WorkspaceID)
 		if projectErr != nil {
 			slog.Error("issue claim: load project context failed; preserving task for redelivery",

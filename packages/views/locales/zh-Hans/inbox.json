@@ -83,7 +83,17 @@
     "dispatch_completed": "部门派活已完成",
     "autopilot_quota_exceeded": "自动化执行次数已用完",
     "squad_leader_failed": "小队队长任务失败",
-    "dispatch_failed": "部门派活失败"
+    "dispatch_failed": "部门派活失败",
+    "agent_attention": "需要你决定"
+  },
+  "attention": {
+    "question_from": "来自 {{agent}} 的提问",
+    "deadline": "请在 {{time}} 前回答",
+    "answered": "回答：{{answer}}",
+    "timed_out": "截止前无人回答，已通知智能体自行决定。",
+    "cancelled": "智能体已撤回该请求。",
+    "answer_placeholder": "输入你的回答…",
+    "submit": "发送回答"
   },
   "labels": {
     "set_status_to": "状态设为",
@@ -103,7 +113,8 @@
   "toasts": {
     "source_context_retry_started": "已使用原始上下文开始重试",
     "archived": "已归档通知",
-    "unarchived": "已恢复通知"
+    "unarchived": "已恢复通知",
+    "answer_sent": "回答已发送"
   },
   "errors": {
     "archived_lookup_failed": "无法加载链接指向的通知",
@@ -119,6 +130,8 @@
     "archive_completed_failed": "归档已完成失败",
     "unarchive_failed": "取消归档失败",
     "archived_load_failed": "无法加载已归档通知",
-    "filters_load_failed": "无法加载筛选项"
+    "filters_load_failed": "无法加载筛选项",
+    "answer_attention_failed": "发送回答失败",
+    "attention_not_open": "该请求已不再开放"
   }
 }

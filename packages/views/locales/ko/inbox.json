@@ -83,7 +83,17 @@
     "dispatch_completed": "부서 작업 완료",
     "autopilot_quota_exceeded": "자동화 실행 한도 도달",
     "squad_leader_failed": "스쿼드 리더 실패",
-    "dispatch_failed": "부서 작업 실패"
+    "dispatch_failed": "부서 작업 실패",
+    "agent_attention": "판단이 필요합니다"
+  },
+  "attention": {
+    "question_from": "{{agent}}의 질문",
+    "deadline": "{{time}}까지 답변해 주세요",
+    "answered": "답변: {{answer}}",
+    "timed_out": "기한 내에 답변이 없어 에이전트가 스스로 결정하도록 지시받았습니다.",
+    "cancelled": "에이전트가 이 요청을 철회했습니다.",
+    "answer_placeholder": "답변을 입력하세요…",
+    "submit": "답변 보내기"
   },
   "labels": {
     "set_status_to": "상태 변경:",
@@ -103,7 +113,8 @@
   "toasts": {
     "source_context_retry_started": "원본 컨텍스트로 재시도를 시작했습니다",
     "archived": "알림을 보관했습니다",
-    "unarchived": "알림을 복원했습니다"
+    "unarchived": "알림을 복원했습니다",
+    "answer_sent": "답변을 보냈습니다"
   },
   "errors": {
     "archived_lookup_failed": "링크된 알림을 불러오지 못했습니다",
@@ -119,6 +130,8 @@
     "archive_completed_failed": "완료된 항목을 보관하지 못했습니다",
     "unarchive_failed": "보관 해제에 실패했습니다",
     "archived_load_failed": "보관된 알림을 불러오지 못했습니다",
-    "filters_load_failed": "필터를 불러올 수 없습니다"
+    "filters_load_failed": "필터를 불러올 수 없습니다",
+    "answer_attention_failed": "답변을 보내지 못했습니다",
+    "attention_not_open": "이 요청은 더 이상 열려 있지 않습니다"
   }
 }

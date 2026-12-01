@@ -259,6 +259,18 @@ func (s *IssueWakeupService) evaluateCondition(ctx context.Context, tx pgx.Tx, q
 		}
 		met, fingerprint, observed := childrenDone(c, children)
 		return met, fingerprint, observed, nil
+	case "dependencies_done":
+		// Platform-only: ensure_task_dependency rules are created by
+		// EnsureDependencyRule, never by users (validateCondition rejects the
+		// type), so the fingerprint is the constant unblock marker.
+		met, observed, err := DependencyGateFacts(ctx, q, w.WorkspaceID, w.IssueID)
+		if err != nil {
+			return false, "", nil, err
+		}
+		if !met {
+			return false, "", observed, nil
+		}
+		return true, dependencySatisfiedFingerprint, observed, nil
 	case "pull_request":
 		// Without the snapshot client GitHub rows are never refreshed, so their
 		// checks and mergeability neither satisfy nor stall the rule. Self-hosted VCS rows carry

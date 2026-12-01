@@ -557,7 +557,9 @@ DELETE FROM lark_installation WHERE lark_installation.workspace_id = $1;
 DELETE FROM comment WHERE comment.workspace_id = $1;
 
 -- name: DeleteWorkspaceIssueRoots :exec
-WITH deleted_intake_blockers AS (
+WITH deleted_attention_requests AS (
+ DELETE FROM attention_request WHERE workspace_id=$1
+), deleted_intake_blockers AS (
  DELETE FROM intake_blocker WHERE workspace_id=$1
 ), deleted_intake_requests AS (
  DELETE FROM intake_request WHERE workspace_id=$1
@@ -633,7 +635,15 @@ WITH deleted_github_installations AS (
 DELETE FROM vcs_connection WHERE vcs_connection.workspace_id = $1;
 
 -- name: DeleteWorkspaceSquadsAndSkills :exec
-WITH deleted_squads AS (
+WITH deleted_delegation_submissions AS (
+    DELETE FROM squad_delegation_submission
+    WHERE squad_delegation_submission.workspace_id = $1
+),
+deleted_delegations AS (
+    DELETE FROM squad_delegation
+    WHERE squad_delegation.workspace_id = $1
+),
+deleted_squads AS (
     DELETE FROM squad WHERE squad.workspace_id = $1
 ),
 deleted_skill_versions AS (

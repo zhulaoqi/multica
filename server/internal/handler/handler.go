@@ -243,6 +243,12 @@ type Handler struct {
 	TaskService            *service.TaskService
 	PluginService          *service.PluginService
 	IssueService           *service.IssueService
+	// Delegations owns the structured squad delegation state machine.
+	Delegations *service.DelegationService
+	// Dependencies owns the task-DAG edges and their acceptance gate.
+	Dependencies *service.DependencyService
+	// Attention owns the agent -> human HITL request lifecycle.
+	Attention              *service.AttentionService
 	OrgDispatchService     *service.OrgDispatchService
 	AutopilotService       *service.AutopilotService
 	// Entitlements supplies workspace-scoped commercial gates. A nil provider
@@ -553,6 +559,9 @@ func New(queries *db.Queries, txStarter txStarter, hub *realtime.Hub, bus *event
 		TaskService:            taskSvc,
 		PluginService:          service.NewPluginService(queries, txStarter),
 		IssueService:           issueSvc,
+		Delegations:            service.NewDelegationService(queries, txStarter),
+		Dependencies:           service.NewDependencyService(queries, txStarter),
+		Attention:              service.NewAttentionService(queries, txStarter),
 		OrgDispatchService: &service.OrgDispatchService{
 			Queries: queries, TxStarter: txStarter, Issues: issueSvc, Tasks: taskSvc, Bus: bus, LLM: llmClient,
 			Decider: routeDecider,

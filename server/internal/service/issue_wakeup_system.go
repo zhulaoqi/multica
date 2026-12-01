@@ -30,7 +30,8 @@ import (
 // edited by agents, and it is evaluated when sub-issues change instead of on a
 // polling schedule.
 const (
-	SystemRuleChildDone = "child_done"
+	SystemRuleChildDone        = "child_done"
+	SystemRuleDependenciesDone = "dependencies_done"
 	// MaxSystemWakeupInstruction bounds per-issue and workspace instructions.
 	MaxSystemWakeupInstruction = 4000
 	// WorkspaceSettingChildDone and WorkspaceSettingChildDoneInstruction hold
@@ -43,6 +44,62 @@ const (
 )
 
 var childDoneCondition = json.RawMessage(`{"type":"children_done","each_stage":true}`)
+
+var dependencyDoneCondition = json.RawMessage(`{"type":"dependencies_done"}`)
+
+// DependencyDoneDefaultInstruction is what the woken assignee is asked to do
+// when the issue's blocking prerequisites are all satisfied. The trigger facts
+// name the prerequisites that just cleared.
+const DependencyDoneDefaultInstruction = "This issue's blocking dependencies are satisfied; the trigger facts name them. " +
+	"Re-read the issue and the prerequisites' results, then continue the work that was waiting. " +
+	"If the prerequisites changed the plan, update this issue before proceeding."
+
+// systemRuleSpec collects the per-rule strings and evaluators dispatchSystem
+// would otherwise hardcode. The dispatch machinery itself (locks, receipts,
+// merged-run detection, activity) is identical for every system rule.
+type systemRuleSpec struct {
+	Rule           string
+	InboxType      string
+	TriggerSummary string
+	// Poll marks a rule whose condition is checked on a timer. The child_done
+	// rule is event-driven and keeps next_fire_at NULL; a poll rule re-arms it
+	// on every pass so the scheduler picks it up again.
+	Poll bool
+	// Facts summarizes the newest condition observation for the activity log
+	// and, for a member assignee, the inbox notification.
+	Facts func([]db.IssueWakeupReceipt) map[string]any
+	// Instruction resolves the instruction a run receives.
+	Instruction func(issueInstruction string, settings []byte) string
+}
+
+var childDoneSpec = systemRuleSpec{
+	Rule:           SystemRuleChildDone,
+	InboxType:      "children_done",
+	TriggerSummary: "Wakeup: sub-issues closed",
+	Facts:          childDoneFacts,
+	Instruction:    ChildDoneInstruction,
+}
+
+var dependenciesDoneSpec = systemRuleSpec{
+	Rule:           SystemRuleDependenciesDone,
+	InboxType:      "dependencies_done",
+	TriggerSummary: "Wakeup: dependencies satisfied",
+	Poll:           true,
+	Facts:          dependencyDoneFacts,
+	Instruction: func(issueInstruction string, _ []byte) string {
+		if s := strings.TrimSpace(issueInstruction); s != "" {
+			return s
+		}
+		return DependencyDoneDefaultInstruction
+	},
+}
+
+func systemRuleSpecFor(rule string) systemRuleSpec {
+	if rule == SystemRuleDependenciesDone {
+		return dependenciesDoneSpec
+	}
+	return childDoneSpec
+}
 
 // ChildDoneDefaultInstruction is what the woken assignee is asked to do when
 // neither the issue nor the workspace sets an instruction. The trigger facts
@@ -383,6 +440,61 @@ func childDoneFacts(receipts []db.IssueWakeupReceipt) map[string]any {
 	return facts
 }
 
+// dependencyDoneFacts summarizes the newest observation for the timeline entry
+// and a member's notification: how many prerequisites cleared and their keys.
+func dependencyDoneFacts(receipts []db.IssueWakeupReceipt) map[string]any {
+	facts := map[string]any{"rule": SystemRuleDependenciesDone}
+	for i := len(receipts) - 1; i >= 0; i-- {
+		if receipts[i].EventType != wakeupConditionEventType {
+			continue
+		}
+		var payload struct {
+			Observed struct {
+				Total       int      `json:"total"`
+				Satisfied   int      `json:"satisfied"`
+				SatisfiedBy []string `json:"satisfied_by"`
+			} `json:"observed"`
+		}
+		_ = json.Unmarshal(receipts[i].Payload, &payload)
+		facts["total"] = payload.Observed.Total
+		facts["satisfied"] = payload.Observed.Satisfied
+		if len(payload.Observed.SatisfiedBy) > 0 {
+			facts["satisfied_by"] = strings.Join(payload.Observed.SatisfiedBy, ", ")
+		}
+		break
+	}
+	return facts
+}
+
+// inboxDetails keeps the inbox item's details all-strings for rules that
+// carry counts: the inbox API types details as Record<string, string>.
+// children_done predates that convention and keeps its typed payload.
+func inboxDetails(spec systemRuleSpec, facts map[string]any) map[string]any {
+	if spec.Rule != SystemRuleDependenciesDone {
+		return facts
+	}
+	out := make(map[string]any, len(facts))
+	for k, v := range facts {
+		out[k] = fmt.Sprint(v)
+	}
+	return out
+}
+
+// rearmPollRule moves a poll rule's timer forward without touching its state,
+// for passes that return before evaluating (closed issue, disabled rule,
+// parked issue). Event-driven rules keep next_fire_at NULL. Without this a
+// rule that stays due would be picked up again on every scheduler tick.
+func rearmPollRule(ctx context.Context, q *db.Queries, w db.IssueWakeup) error {
+	if !systemRuleSpecFor(w.SystemRule.String).Poll {
+		return nil
+	}
+	return q.SetWakeupConditionState(ctx, db.SetWakeupConditionStateParams{
+		ID:             w.ID,
+		ConditionState: w.ConditionState,
+		NextFireAt:     pgtype.Timestamptz{Time: time.Now().Add(conditionPollInterval), Valid: true},
+	})
+}
+
 // dispatchSystem evaluates a system rule and wakes, notifies or records its
 // outcome. It mirrors dispatch: the same lock order, receipts, runaway
 // protection and timeline entries.
@@ -461,12 +573,18 @@ func (s *IssueWakeupService) dispatchSystem(ctx context.Context, prev db.IssueWa
 		if err = q.DiscardWakeupReceipts(ctx, w.ID); err != nil {
 			return err
 		}
+		if err = rearmPollRule(ctx, q, w); err != nil {
+			return err
+		}
 		return tx.Commit(ctx)
 	}
 	// A parked parent holds: nothing fires and nothing is marked as seen, so
 	// a stage that closed meanwhile wakes the assignee once it leaves backlog.
 	if issuestatus.Effective(ctx, q, issue.WorkspaceID, issue.Status) == "backlog" {
 		if _, _, err = consumeConditionHints(ctx, tx, w.ID); err != nil {
+			return err
+		}
+		if err = rearmPollRule(ctx, q, w); err != nil {
 			return err
 		}
 		return tx.Commit(ctx)
@@ -479,6 +597,7 @@ func (s *IssueWakeupService) dispatchSystem(ctx context.Context, prev db.IssueWa
 	if err != nil {
 		return err
 	}
+	spec := systemRuleSpecFor(w.SystemRule.String)
 	met, fingerprint, observed, err := s.evaluateCondition(ctx, tx, q, w)
 	if err != nil {
 		return err
@@ -493,7 +612,13 @@ func (s *IssueWakeupService) dispatchSystem(ctx context.Context, prev db.IssueWa
 	case !met:
 		state = ""
 	}
-	if err = q.SetWakeupConditionState(ctx, db.SetWakeupConditionStateParams{ID: w.ID, ConditionState: state}); err != nil {
+	// Event-driven system rules keep next_fire_at NULL (the scheduler only
+	// reaches them through their events); poll rules re-arm the timer.
+	nextFire := pgtype.Timestamptz{}
+	if spec.Poll {
+		nextFire = pgtype.Timestamptz{Time: now.Add(conditionPollInterval), Valid: true}
+	}
+	if err = q.SetWakeupConditionState(ctx, db.SetWakeupConditionStateParams{ID: w.ID, ConditionState: state, NextFireAt: nextFire}); err != nil {
 		return err
 	}
 	receipts, err := q.ListPendingWakeupReceipts(ctx, db.ListPendingWakeupReceiptsParams{WakeupID: w.ID, Revision: w.Revision})
@@ -535,7 +660,7 @@ func (s *IssueWakeupService) dispatchSystem(ctx context.Context, prev db.IssueWa
 		if err = q.CountWakeupFires(ctx, w.ID); err != nil {
 			return err
 		}
-		facts := childDoneFacts(run.receipts)
+		facts := spec.Facts(run.receipts)
 		facts["target_type"], facts["target_id"] = "agent", util.UUIDToString(run.task.AgentID)
 		if current.Agent.ID == run.task.AgentID {
 			facts["target_type"], facts["target_id"] = current.Type, util.UUIDToString(current.ID)
@@ -549,7 +674,7 @@ func (s *IssueWakeupService) dispatchSystem(ctx context.Context, prev db.IssueWa
 		return commit()
 	}
 	ids := receiptIDs(receipts)
-	facts := childDoneFacts(receipts)
+	facts := spec.Facts(receipts)
 	if current.Type != "none" {
 		facts["target_type"], facts["target_id"] = current.Type, util.UUIDToString(current.ID)
 	}
@@ -559,10 +684,10 @@ func (s *IssueWakeupService) dispatchSystem(ctx context.Context, prev db.IssueWa
 		facts["outcome"] = "none"
 		if current.Type == "member" {
 			facts["outcome"] = "notified"
-			details, _ := json.Marshal(facts)
+			details, _ := json.Marshal(inboxDetails(spec, facts))
 			item, inserted, err := inboxwriter.CreateIfEligible(ctx, q, db.CreateInboxItemParams{
 				ID: dbid.NewV7(), WorkspaceID: issue.WorkspaceID, RecipientType: "member", RecipientID: current.ID,
-				Type: "children_done", Severity: "info", IssueID: issue.ID, Title: issue.Title,
+				Type: spec.InboxType, Severity: "info", IssueID: issue.ID, Title: issue.Title,
 				ActorType: pgtype.Text{String: "system", Valid: true}, Details: details,
 			})
 			if err != nil {
@@ -594,9 +719,9 @@ func (s *IssueWakeupService) dispatchSystem(ctx context.Context, prev db.IssueWa
 	}
 	instruction := w
 	if ws, e := q.GetWorkspace(ctx, issue.WorkspaceID); e == nil {
-		instruction.Instruction = ChildDoneInstruction(w.Instruction, ws.Settings)
+		instruction.Instruction = spec.Instruction(w.Instruction, ws.Settings)
 	} else {
-		instruction.Instruction = ChildDoneInstruction(w.Instruction, nil)
+		instruction.Instruction = spec.Instruction(w.Instruction, nil)
 	}
 	noteText, evidence := mergeWakeupEvidence(instruction, task, receipts)
 	if taskExists {
@@ -648,7 +773,7 @@ func (s *IssueWakeupService) dispatchSystem(ctx context.Context, prev db.IssueWa
 		if err = q.DiscardWakeupReceipts(ctx, w.ID); err != nil {
 			return err
 		}
-		if err = note(wakeupActivityPaused, map[string]any{"rule": SystemRuleChildDone, "reason": wakeupPausedRate, "limit": wakeupHourlyRunLimit}); err != nil {
+		if err = note(wakeupActivityPaused, map[string]any{"rule": spec.Rule, "reason": wakeupPausedRate, "limit": wakeupHourlyRunLimit}); err != nil {
 			return err
 		}
 		return commit()
@@ -658,10 +783,10 @@ func (s *IssueWakeupService) dispatchSystem(ctx context.Context, prev db.IssueWa
 	}
 	overlay := s.Tasks.buildRuntimeMCPOverlay(ctx, attr.UserID, agent)
 	source, delegatedFrom, _, _ := attributionCreateParams(attr)
-	contextJSON, _ := json.Marshal(map[string]any{"wakeup_id": util.UUIDToString(w.ID), "wakeup_revision": w.Revision, "wakeup_evidence": evidence, "wakeup_system": SystemRuleChildDone})
+	contextJSON, _ := json.Marshal(map[string]any{"wakeup_id": util.UUIDToString(w.ID), "wakeup_revision": w.Revision, "wakeup_evidence": evidence, "wakeup_system": spec.Rule})
 	task, err = q.CreateWakeupTask(ctx, db.CreateWakeupTaskParams{
 		ID: dbid.NewV7(), AgentID: agent.ID, RuntimeID: agent.RuntimeID, IssueID: issue.ID, Priority: priorityToInt(issue.Priority),
-		TriggerSummary: pgtype.Text{String: "Wakeup: sub-issues closed", Valid: true}, HandoffNote: pgtype.Text{String: noteText, Valid: true},
+		TriggerSummary: pgtype.Text{String: spec.TriggerSummary, Valid: true}, HandoffNote: pgtype.Text{String: noteText, Valid: true},
 		IsLeaderTask: pgtype.Bool{Bool: current.Type == "squad", Valid: current.Type == "squad"}, SquadID: current.SquadID,
 		OriginatorUserID: attr.UserID, AccountableUserID: attr.AccountableUserID, OriginatorSource: source, DelegatedFromTaskID: delegatedFrom,
 		RuleVersionID: attr.RuleVersionID, TriggerEvidenceKind: pgtype.Text{String: "issue_wakeup", Valid: true}, TriggerEvidenceRefID: w.ID,

@@ -256,6 +256,22 @@ func squadOperatingProtocolFor(ownsIssueStatus bool, workflow leaderWorkflow) st
 	return squadOperatingProtocolHeader + "\n" + status + "\n\n" + squadOperatingProtocolHardRules
 }
 
+// squadDelegationBriefing teaches the leader the structured delegation path.
+// It complements, not replaces, the @mention flow described in the operating
+// protocol: structured delegation is for work that needs a submit/accept loop.
+const squadDelegationBriefing = `## Structured delegation
+
+For work that needs an explicit submit → review → redo loop, delegate with the structured protocol instead of a plain @mention. The worker reports through it, so a rejected result comes back to the worker with your reason instead of you re-explaining the task.
+
+1. Create the sub-issue: ` + "`" + `multica issue create --parent <this issue> --title "..." ...` + "`" + `
+2. Delegate it: ` + "`" + `multica squad delegate <this issue> --child <sub-issue> --to <worker> --goal "..." --acceptance "..." [--input "..."] [--boundary "..."]` + "`" + `
+3. When the worker submits you are woken with the summary. Inspect with ` + "`" + `multica squad delegation show <delegation-id>` + "`" + `, then either
+   - ` + "`" + `multica squad delegation accept <delegation-id> --submission <id>` + "`" + ` — closes the child issue automatically; the parent issue stays for human acceptance, or
+   - ` + "`" + `multica squad delegation reject <delegation-id> --submission <id> --reason "..."` + "`" + ` — re-queues the worker with a new revision and your reason in its brief.
+4. ` + "`" + `multica squad delegation list --issue <this issue>` + "`" + ` shows every delegation and its state.
+
+Pass ` + "`" + `--client-request-id` + "`" + ` when retrying a delegate call so it deduplicates. @mentions and plain sub-issues still work; use structured delegation when the acceptance gate matters.`
+
 // buildSquadLeaderBriefing composes the full system briefing appended to a
 // squad leader's Instructions when it claims a task on a squad-assigned
 // issue. The returned string contains three sections:
@@ -289,6 +305,8 @@ func buildSquadLeaderBriefing(ctx context.Context, q *db.Queries, squad db.Squad
 	}
 	sb.WriteString("\n\n")
 	sb.WriteString(buildSquadRoster(ctx, q, squad))
+	sb.WriteString("\n\n")
+	sb.WriteString(squadDelegationBriefing)
 	sb.WriteString("\n\n## Dispatch Limits\n\n")
 	fmt.Fprintf(&sb, "- Open child issues at once: %d\n", squad.WipLimit)
 	fmt.Fprintf(&sb, "- Child issues per dispatch: %d\n", squad.MaxChildren)

@@ -25,6 +25,22 @@ export function inboxListOptions(wsId: string) {
   });
 }
 
+// The attention card reads the live request row: the inbox item's details are
+// a creation-time snapshot, and a settled or expired request must not render
+// answer controls after a reload.
+export const attentionKeys = {
+  detail: (id: string) => ["attention", id] as const,
+};
+
+export function attentionRequestOptions(id: string) {
+  return queryOptions({
+    queryKey: attentionKeys.detail(id),
+    queryFn: () => api.getAttention(id),
+    enabled: !!id,
+    retry: false,
+  });
+}
+
 /**
  * @deprecated Legacy array endpoint, capped at 200 groups. New archive
  * consumers must use archivedInboxPagesOptions for the complete archive.

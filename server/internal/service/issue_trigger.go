@@ -2,9 +2,11 @@ package service
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/issuestatus"
+	"github.com/multica-ai/multica/server/internal/util"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
 
@@ -125,6 +127,17 @@ func (s *IssueService) WillEnqueueRun(ctx context.Context, in IssueTriggerInput,
 	// clears this field and then takes the ordinary create / assign path; there
 	// is no "was in triage" transition for this predicate to recognise.
 	if issue.TriageState.Valid {
+		return IssueRunTrigger{}, false
+	}
+
+	// Acceptance gate: a gating prerequisite that is not closed parks the run.
+	// The enqueue would be claim-gated anyway; deciding it here keeps the
+	// trigger PREVIEW honest. EnsureDependencyRule makes sure the issue is
+	// woken once the gate opens, even when the edge predates the rule.
+	if blocked, err := DependenciesBlocked(ctx, s.Queries, issue.WorkspaceID, issue.ID); err == nil && blocked {
+		if _, _, ensureErr := EnsureDependencyRule(ctx, s.Queries, issue.WorkspaceID, issue.ID); ensureErr != nil {
+			slog.Warn("dependency gate: ensure rule failed", "issue_id", util.UUIDToString(issue.ID), "error", ensureErr)
+		}
 		return IssueRunTrigger{}, false
 	}
 

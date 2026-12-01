@@ -113,6 +113,42 @@ func (q *Queries) AcknowledgeExhaustedDelegatedFailureRecovery(ctx context.Conte
 	return i, err
 }
 
+const appendTaskHandoffNote = `-- name: AppendTaskHandoffNote :execrows
+UPDATE agent_task_queue
+SET handoff_note = CASE
+        WHEN handoff_note IS NULL OR handoff_note = '' THEN $1
+        ELSE handoff_note || E'\n\n' || $1
+    END,
+    trigger_summary = $2
+WHERE issue_id = $3 AND agent_id = $4
+  AND status = 'queued'
+  AND comment_thread_id IS NULL
+`
+
+type AppendTaskHandoffNoteParams struct {
+	Note           pgtype.Text `json:"note"`
+	TriggerSummary pgtype.Text `json:"trigger_summary"`
+	IssueID        pgtype.UUID `json:"issue_id"`
+	AgentID        pgtype.UUID `json:"agent_id"`
+}
+
+// A delegation submission wakes the leader, but its pending leader task may
+// already exist. Folding the note into the not-yet-claimed row keeps the
+// submission from being silently dropped. A dispatched/running task is left
+// alone (rows=0) — the leader sees the submission on its next run instead.
+func (q *Queries) AppendTaskHandoffNote(ctx context.Context, arg AppendTaskHandoffNoteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, appendTaskHandoffNote,
+		arg.Note,
+		arg.TriggerSummary,
+		arg.IssueID,
+		arg.AgentID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const archiveAgent = `-- name: ArchiveAgent :one
 UPDATE agent
 SET archived_at = now(), archived_by = $2, is_primary = false, updated_at = now()
@@ -1114,6 +1150,107 @@ func (q *Queries) CancelAgentTasksByTriggerComment(ctx context.Context, triggerC
 	return items, nil
 }
 
+const cancelPendingTasksBeforeFence = `-- name: CancelPendingTasksBeforeFence :many
+UPDATE agent_task_queue
+SET status = 'cancelled', completed_at = now(), prepare_lease_expires_at = NULL,
+    cancelled_by_type = 'system', cancelled_by_id = NULL, cancelled_by_name = NULL
+WHERE issue_id = $1 AND agent_id = $2
+  AND status IN ('queued', 'dispatched', 'deferred')
+  AND created_at < $3
+RETURNING id, agent_id, issue_id, status, priority, dispatched_at, started_at, completed_at, result, error, created_at, context, runtime_id, session_id, work_dir, trigger_comment_id, chat_session_id, autopilot_run_id, attempt, max_attempts, parent_task_id, failure_reason, trigger_summary, force_fresh_session, is_leader_task, wait_reason, initiator_user_id, handoff_note, prepare_lease_expires_at, squad_id, runtime_mcp_overlay, escalation_for_task_id, fire_at, originator_user_id, runtime_connected_apps, coalesced_comment_ids, delivered_comment_ids, chat_input_task_id, chat_finalize_deferred_at, originator_source, delegated_from_task_id, retry_of_task_id, rerun_of_task_id, rule_version_id, trigger_evidence_kind, trigger_evidence_ref_id, accountable_user_id, session_rollout_missing, retired_session_id, quick_actions_disabled, regenerate_quick_actions_for, branch_name, durable_work_dir, channel_context_revision, comment_thread_id, cancelled_by_type, cancelled_by_id, cancelled_by_name, issue_snapshot, workflow_step
+`
+
+type CancelPendingTasksBeforeFenceParams struct {
+	IssueID pgtype.UUID        `json:"issue_id"`
+	AgentID pgtype.UUID        `json:"agent_id"`
+	Fence   pgtype.Timestamptz `json:"fence"`
+}
+
+// Delegation reject/cancel retires only the worker tasks enqueued for the
+// revision being retired. A task created at or after the fence belongs to the
+// next revision (or to an unrelated trigger) and must survive; a blanket
+// cancel would kill legitimate newer work.
+func (q *Queries) CancelPendingTasksBeforeFence(ctx context.Context, arg CancelPendingTasksBeforeFenceParams) ([]AgentTaskQueue, error) {
+	rows, err := q.db.Query(ctx, cancelPendingTasksBeforeFence, arg.IssueID, arg.AgentID, arg.Fence)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentTaskQueue{}
+	for rows.Next() {
+		var i AgentTaskQueue
+		if err := rows.Scan(
+			&i.ID,
+			&i.AgentID,
+			&i.IssueID,
+			&i.Status,
+			&i.Priority,
+			&i.DispatchedAt,
+			&i.StartedAt,
+			&i.CompletedAt,
+			&i.Result,
+			&i.Error,
+			&i.CreatedAt,
+			&i.Context,
+			&i.RuntimeID,
+			&i.SessionID,
+			&i.WorkDir,
+			&i.TriggerCommentID,
+			&i.ChatSessionID,
+			&i.AutopilotRunID,
+			&i.Attempt,
+			&i.MaxAttempts,
+			&i.ParentTaskID,
+			&i.FailureReason,
+			&i.TriggerSummary,
+			&i.ForceFreshSession,
+			&i.IsLeaderTask,
+			&i.WaitReason,
+			&i.InitiatorUserID,
+			&i.HandoffNote,
+			&i.PrepareLeaseExpiresAt,
+			&i.SquadID,
+			&i.RuntimeMcpOverlay,
+			&i.EscalationForTaskID,
+			&i.FireAt,
+			&i.OriginatorUserID,
+			&i.RuntimeConnectedApps,
+			&i.CoalescedCommentIds,
+			&i.DeliveredCommentIds,
+			&i.ChatInputTaskID,
+			&i.ChatFinalizeDeferredAt,
+			&i.OriginatorSource,
+			&i.DelegatedFromTaskID,
+			&i.RetryOfTaskID,
+			&i.RerunOfTaskID,
+			&i.RuleVersionID,
+			&i.TriggerEvidenceKind,
+			&i.TriggerEvidenceRefID,
+			&i.AccountableUserID,
+			&i.SessionRolloutMissing,
+			&i.RetiredSessionID,
+			&i.QuickActionsDisabled,
+			&i.RegenerateQuickActionsFor,
+			&i.BranchName,
+			&i.DurableWorkDir,
+			&i.ChannelContextRevision,
+			&i.CommentThreadID,
+			&i.CancelledByType,
+			&i.CancelledByID,
+			&i.CancelledByName,
+			&i.IssueSnapshot,
+			&i.WorkflowStep,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const cancelPendingTasksByIssueAndAgent = `-- name: CancelPendingTasksByIssueAndAgent :many
 UPDATE agent_task_queue
 SET status = 'cancelled', completed_at = now(), prepare_lease_expires_at = NULL,
@@ -1684,6 +1821,27 @@ WHERE id = (
             AND r.status = 'online'
             AND COALESCE(r.last_seen_at, r.updated_at) >=
                 now() - make_interval(secs => $4::double precision)
+      )
+      -- Acceptance gate: an issue task is claimable only once every gating
+      -- prerequisite is closed or covered by an accepted delegation. The task
+      -- keeps its trigger comments while it waits here; no re-enqueue needed.
+      AND (
+          atq.issue_id IS NULL
+          OR NOT EXISTS (
+              SELECT 1
+              FROM issue_dependency d
+              JOIN issue p ON p.id = d.depends_on_issue_id
+              WHERE d.issue_id = atq.issue_id
+                AND d.type <> 'related'
+                AND NOT (
+                    p.status IN ('done', 'cancelled')
+                    OR EXISTS (SELECT 1 FROM issue_status s
+                               WHERE s.workspace_id = p.workspace_id AND s.key = p.status
+                                 AND s.category IN ('done', 'closed'))
+                    OR EXISTS (SELECT 1 FROM squad_delegation sd
+                               WHERE sd.child_issue_id = p.id AND sd.status = 'accepted')
+                )
+          )
       )
       AND NOT EXISTS (
           SELECT 1 FROM agent_task_queue active

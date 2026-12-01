@@ -83,7 +83,17 @@
     "dispatch_completed": "部門の仕事が完了しました",
     "autopilot_quota_exceeded": "自動化の実行上限に達しました",
     "squad_leader_failed": "チームリーダーが失敗",
-    "dispatch_failed": "部門の仕事が失敗しました"
+    "dispatch_failed": "部門の仕事が失敗しました",
+    "agent_attention": "あなたの判断が必要です"
+  },
+  "attention": {
+    "question_from": "{{agent}} からの質問",
+    "deadline": "{{time}} までに回答してください",
+    "answered": "回答: {{answer}}",
+    "timed_out": "期限までに回答がなかったため、エージェントは自身で判断するよう指示されました。",
+    "cancelled": "エージェントがこのリクエストを取り下げました。",
+    "answer_placeholder": "回答を入力…",
+    "submit": "回答を送信"
   },
   "labels": {
     "set_status_to": "ステータスを変更:",
@@ -103,7 +113,8 @@
   "toasts": {
     "source_context_retry_started": "元のコンテキストで再試行を開始しました",
     "archived": "通知をアーカイブしました",
-    "unarchived": "通知を元に戻しました"
+    "unarchived": "通知を元に戻しました",
+    "answer_sent": "回答を送信しました"
   },
   "errors": {
     "archived_lookup_failed": "リンク先の通知を読み込めませんでした",
@@ -119,6 +130,8 @@
     "archive_completed_failed": "完了した項目をアーカイブできませんでした",
     "unarchive_failed": "アーカイブ解除に失敗しました",
     "archived_load_failed": "アーカイブ済み通知を読み込めませんでした",
-    "filters_load_failed": "フィルターを読み込めませんでした"
+    "filters_load_failed": "フィルターを読み込めませんでした",
+    "answer_attention_failed": "回答を送信できませんでした",
+    "attention_not_open": "このリクエストはすでに終了しています"
   }
 }

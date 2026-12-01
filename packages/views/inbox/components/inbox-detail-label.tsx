@@ -38,6 +38,7 @@ export function useTypeLabels(): Record<InboxItemType, string> {
     autopilot_paused: t(($) => $.types.autopilot_paused),
     autopilot_quota_exceeded: t(($) => $.types.autopilot_quota_exceeded),
     children_done: t(($) => $.types.children_done),
+    agent_attention: t(($) => $.types.agent_attention),
     dispatch_completed: t(($) => $.types.dispatch_completed),
     dispatch_failed: t(($) => $.types.dispatch_failed),
     squad_leader_failed: t(($) => $.types.squad_leader_failed),
@@ -144,6 +145,13 @@ export function InboxDetailLabel({ item }: { item: InboxItem }) {
       // The stage arrives as a JSON number; details are typed as strings.
       const stage = details.stage != null ? String(details.stage) : "";
       if (stage) return <span>{t(($) => $.labels.children_done_stage, { stage })}</span>;
+      return <span>{typeLabels[item.type]}</span>;
+    }
+    case "agent_attention": {
+      // The row preview carries the question itself: the title is the issue's,
+      // and "needs your decision" alone would not say what is being asked.
+      const question = details.question;
+      if (question) return <span>{question}</span>;
       return <span>{typeLabels[item.type]}</span>;
     }
     default:

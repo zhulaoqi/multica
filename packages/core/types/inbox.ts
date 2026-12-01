@@ -40,7 +40,39 @@ export type InboxItemType =
   | "dispatch_failed"
   // A squad leader exhausted its runs without delivering; the department lead
   // gets an action-required item so the stall is visible without reading runs.
-  | "squad_leader_failed";
+  | "squad_leader_failed"
+  // A running agent asked this member a structured question ("attention
+  // ask"). Answering it wakes the agent with the decision. The row is
+  // deliberately issue-less so a newer notification on the same issue cannot
+  // mask it; the card links back through details.issue_id.
+  | "agent_attention";
+
+/** Terminal-or-open lifecycle of an agent's HITL attention request. */
+export type AttentionRequestStatus =
+  | "open"
+  | "answered"
+  | "timed_out"
+  | "cancelled";
+
+export interface AttentionRequest {
+  id: string;
+  workspace_id: string;
+  issue_id: string;
+  task_id: string;
+  agent_id: string;
+  recipient_id: string;
+  question: string;
+  options: string[];
+  status: AttentionRequestStatus;
+  answer?: string | null;
+  answered_by?: string | null;
+  expires_at: string;
+  created_at: string;
+  updated_at: string;
+  answered_at?: string | null;
+  timed_out_at?: string | null;
+  cancelled_at?: string | null;
+}
 
 /**
  * One workspace's unread inbox count in the cross-workspace summary

@@ -85,7 +85,17 @@
     "dispatch_completed": "Department work finished",
     "autopilot_quota_exceeded": "Autopilot run limit reached",
     "squad_leader_failed": "Squad leader failed",
-    "dispatch_failed": "Department work failed"
+    "dispatch_failed": "Department work failed",
+    "agent_attention": "Needs your decision"
+  },
+  "attention": {
+    "question_from": "Question from {{agent}}",
+    "deadline": "Answer by {{time}}",
+    "answered": "Answer: {{answer}}",
+    "timed_out": "No one answered before the deadline; the agent was told to decide on its own.",
+    "cancelled": "The agent withdrew this request.",
+    "answer_placeholder": "Type your answer…",
+    "submit": "Send answer"
   },
   "labels": {
     "set_status_to": "Set status to",
@@ -105,7 +115,8 @@
   "toasts": {
     "source_context_retry_started": "Retry started with the original context",
     "archived": "Notification archived",
-    "unarchived": "Notification restored"
+    "unarchived": "Notification restored",
+    "answer_sent": "Answer sent"
   },
   "errors": {
     "archived_lookup_failed": "Failed to load the linked notification",
@@ -121,6 +132,8 @@
     "archive_completed_failed": "Failed to archive completed",
     "unarchive_failed": "Failed to unarchive",
     "archived_load_failed": "Failed to load archived notifications",
-    "filters_load_failed": "Could not load filters"
+    "filters_load_failed": "Could not load filters",
+    "answer_attention_failed": "Failed to send the answer",
+    "attention_not_open": "This request is no longer open"
   }
 }

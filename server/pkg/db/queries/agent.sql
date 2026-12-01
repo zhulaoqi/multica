@@ -644,6 +644,34 @@ WHERE issue_id = $1 AND agent_id = $2
   AND status IN ('queued', 'dispatched', 'deferred')
 RETURNING *;
 
+-- name: CancelPendingTasksBeforeFence :many
+-- Delegation reject/cancel retires only the worker tasks enqueued for the
+-- revision being retired. A task created at or after the fence belongs to the
+-- next revision (or to an unrelated trigger) and must survive; a blanket
+-- cancel would kill legitimate newer work.
+UPDATE agent_task_queue
+SET status = 'cancelled', completed_at = now(), prepare_lease_expires_at = NULL,
+    cancelled_by_type = 'system', cancelled_by_id = NULL, cancelled_by_name = NULL
+WHERE issue_id = @issue_id AND agent_id = @agent_id
+  AND status IN ('queued', 'dispatched', 'deferred')
+  AND created_at < @fence
+RETURNING *;
+
+-- name: AppendTaskHandoffNote :execrows
+-- A delegation submission wakes the leader, but its pending leader task may
+-- already exist. Folding the note into the not-yet-claimed row keeps the
+-- submission from being silently dropped. A dispatched/running task is left
+-- alone (rows=0) — the leader sees the submission on its next run instead.
+UPDATE agent_task_queue
+SET handoff_note = CASE
+        WHEN handoff_note IS NULL OR handoff_note = '' THEN @note
+        ELSE handoff_note || E'\n\n' || @note
+    END,
+    trigger_summary = @trigger_summary
+WHERE issue_id = @issue_id AND agent_id = @agent_id
+  AND status = 'queued'
+  AND comment_thread_id IS NULL;
+
 -- name: CancelPendingTasksByIssueAndAgentInThread :many
 -- Cancel only the not-yet-started plan in the selected thread. Other threads
 -- retain their queues; running tasks are stopped explicitly through CancelTask.
@@ -791,6 +819,27 @@ WHERE id = (
             AND r.status = 'online'
             AND COALESCE(r.last_seen_at, r.updated_at) >=
                 now() - make_interval(secs => @runtime_stale_secs::double precision)
+      )
+      -- Acceptance gate: an issue task is claimable only once every gating
+      -- prerequisite is closed or covered by an accepted delegation. The task
+      -- keeps its trigger comments while it waits here; no re-enqueue needed.
+      AND (
+          atq.issue_id IS NULL
+          OR NOT EXISTS (
+              SELECT 1
+              FROM issue_dependency d
+              JOIN issue p ON p.id = d.depends_on_issue_id
+              WHERE d.issue_id = atq.issue_id
+                AND d.type <> 'related'
+                AND NOT (
+                    p.status IN ('done', 'cancelled')
+                    OR EXISTS (SELECT 1 FROM issue_status s
+                               WHERE s.workspace_id = p.workspace_id AND s.key = p.status
+                                 AND s.category IN ('done', 'closed'))
+                    OR EXISTS (SELECT 1 FROM squad_delegation sd
+                               WHERE sd.child_issue_id = p.id AND sd.status = 'accepted')
+                )
+          )
       )
       AND NOT EXISTS (
           SELECT 1 FROM agent_task_queue active

@@ -212,6 +212,28 @@ type Attachment struct {
 	SourceContextID pgtype.UUID        `json:"source_context_id"`
 }
 
+type AttentionRequest struct {
+	ID              pgtype.UUID        `json:"id"`
+	WorkspaceID     pgtype.UUID        `json:"workspace_id"`
+	IssueID         pgtype.UUID        `json:"issue_id"`
+	TaskID          pgtype.UUID        `json:"task_id"`
+	AgentID         pgtype.UUID        `json:"agent_id"`
+	RecipientID     pgtype.UUID        `json:"recipient_id"`
+	Question        string             `json:"question"`
+	Options         []byte             `json:"options"`
+	Status          string             `json:"status"`
+	Answer          pgtype.Text        `json:"answer"`
+	AnsweredBy      pgtype.UUID        `json:"answered_by"`
+	ExpiresAt       pgtype.Timestamptz `json:"expires_at"`
+	EscalateTo      pgtype.UUID        `json:"escalate_to"`
+	ClientRequestID pgtype.Text        `json:"client_request_id"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	AnsweredAt      pgtype.Timestamptz `json:"answered_at"`
+	TimedOutAt      pgtype.Timestamptz `json:"timed_out_at"`
+	CancelledAt     pgtype.Timestamptz `json:"cancelled_at"`
+}
+
 type Autopilot struct {
 	ID                 pgtype.UUID        `json:"id"`
 	WorkspaceID        pgtype.UUID        `json:"workspace_id"`
@@ -977,10 +999,12 @@ type IssueChildEvent struct {
 }
 
 type IssueDependency struct {
-	ID               pgtype.UUID `json:"id"`
-	IssueID          pgtype.UUID `json:"issue_id"`
-	DependsOnIssueID pgtype.UUID `json:"depends_on_issue_id"`
-	Type             string      `json:"type"`
+	ID               pgtype.UUID        `json:"id"`
+	IssueID          pgtype.UUID        `json:"issue_id"`
+	DependsOnIssueID pgtype.UUID        `json:"depends_on_issue_id"`
+	Type             string             `json:"type"`
+	WorkspaceID      pgtype.UUID        `json:"workspace_id"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
 }
 
 type IssueLabel struct {
@@ -1679,6 +1703,49 @@ type Squad struct {
 	MaxChildren  int32              `json:"max_children"`
 	OrgManaged   bool               `json:"org_managed"`
 	IsPrivate    bool               `json:"is_private"`
+}
+
+type SquadDelegation struct {
+	ID                  pgtype.UUID        `json:"id"`
+	WorkspaceID         pgtype.UUID        `json:"workspace_id"`
+	SquadID             pgtype.UUID        `json:"squad_id"`
+	ParentIssueID       pgtype.UUID        `json:"parent_issue_id"`
+	ChildIssueID        pgtype.UUID        `json:"child_issue_id"`
+	LeaderAgentID       pgtype.UUID        `json:"leader_agent_id"`
+	WorkerAgentID       pgtype.UUID        `json:"worker_agent_id"`
+	LeaderTaskID        pgtype.UUID        `json:"leader_task_id"`
+	Goal                string             `json:"goal"`
+	Input               string             `json:"input"`
+	Acceptance          string             `json:"acceptance"`
+	Boundary            string             `json:"boundary"`
+	Status              string             `json:"status"`
+	Revision            int64              `json:"revision"`
+	FencedAt            pgtype.Timestamptz `json:"fenced_at"`
+	DedupeKey           string             `json:"dedupe_key"`
+	CurrentSubmissionID pgtype.UUID        `json:"current_submission_id"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+	AckedAt             pgtype.Timestamptz `json:"acked_at"`
+	SubmittedAt         pgtype.Timestamptz `json:"submitted_at"`
+	AcceptedAt          pgtype.Timestamptz `json:"accepted_at"`
+	CancelledAt         pgtype.Timestamptz `json:"cancelled_at"`
+}
+
+type SquadDelegationSubmission struct {
+	ID                pgtype.UUID        `json:"id"`
+	DelegationID      pgtype.UUID        `json:"delegation_id"`
+	WorkspaceID       pgtype.UUID        `json:"workspace_id"`
+	Revision          int64              `json:"revision"`
+	Status            string             `json:"status"`
+	Summary           string             `json:"summary"`
+	CommentID         pgtype.UUID        `json:"comment_id"`
+	SubmittedByTaskID pgtype.UUID        `json:"submitted_by_task_id"`
+	WorkerAgentID     pgtype.UUID        `json:"worker_agent_id"`
+	ClientRequestID   pgtype.Text        `json:"client_request_id"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	DecidedAt         pgtype.Timestamptz `json:"decided_at"`
+	DecidedByTaskID   pgtype.UUID        `json:"decided_by_task_id"`
+	DecisionNote      string             `json:"decision_note"`
 }
 
 type SquadMember struct {

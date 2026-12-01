@@ -56,6 +56,7 @@ import type {
   UpdateRuntimeProfileRequest,
   InboxItem,
   InboxWorkspaceUnread,
+  AttentionRequest,
   IssueSubscriber,
   IssueUnread,
   Comment,
@@ -3097,6 +3098,27 @@ export class ApiClient {
 
   async markInboxRead(id: string): Promise<InboxItem> {
     return this.fetch(`/api/inbox/${id}/read`, { method: "POST" });
+  }
+
+  // HITL attention requests. The inbox card reads the live request (rather
+  // than the item's creation-time snapshot) so a settled or expired request
+  // cannot be answered again after a reload.
+  async getAttention(id: string): Promise<AttentionRequest> {
+    const raw = await this.fetch<{ attention: AttentionRequest }>(
+      `/api/attention/${id}`,
+    );
+    return raw.attention;
+  }
+
+  async answerAttention(id: string, answer: string): Promise<void> {
+    await this.fetch(`/api/attention/${id}/answer`, {
+      method: "POST",
+      body: JSON.stringify({ answer }),
+    });
+  }
+
+  async cancelAttention(id: string): Promise<void> {
+    await this.fetch(`/api/attention/${id}/cancel`, { method: "POST" });
   }
 
   async markInboxUnread(id: string): Promise<InboxItem> {

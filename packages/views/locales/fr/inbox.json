@@ -85,7 +85,17 @@
     "dispatch_completed": "Travail du service terminé",
     "autopilot_quota_exceeded": "Limite d'exécutions d'automatisation atteinte",
     "squad_leader_failed": "Échec du leader d'escouade",
-    "dispatch_failed": "Le travail du service a échoué"
+    "dispatch_failed": "Le travail du service a échoué",
+    "agent_attention": "Décision attendue"
+  },
+  "attention": {
+    "question_from": "Question de {{agent}}",
+    "deadline": "Réponse attendue avant {{time}}",
+    "answered": "Réponse : {{answer}}",
+    "timed_out": "Personne n'a répondu avant l'échéance ; l'agent a été invité à décider par lui-même.",
+    "cancelled": "L'agent a retiré cette demande.",
+    "answer_placeholder": "Saisissez votre réponse…",
+    "submit": "Envoyer la réponse"
   },
   "labels": {
     "set_status_to": "Statut défini sur",
@@ -105,7 +115,8 @@
   "toasts": {
     "source_context_retry_started": "Nouvelle tentative démarrée avec le contexte d'origine",
     "archived": "Notification archivée",
-    "unarchived": "Notification restaurée"
+    "unarchived": "Notification restaurée",
+    "answer_sent": "Réponse envoyée"
   },
   "errors": {
     "archived_lookup_failed": "Échec du chargement de la notification liée",
@@ -121,6 +132,8 @@
     "archive_completed_failed": "Échec de l'archivage des éléments terminés",
     "unarchive_failed": "Échec du désarchivage",
     "archived_load_failed": "Échec du chargement des notifications archivées",
-    "filters_load_failed": "Impossible de charger les filtres"
+    "filters_load_failed": "Impossible de charger les filtres",
+    "answer_attention_failed": "Échec de l'envoi de la réponse",
+    "attention_not_open": "Cette demande n'est plus ouverte"
   }
 }

@@ -85,7 +85,17 @@
     "dispatch_completed": "Trabajo del departamento terminado",
     "autopilot_quota_exceeded": "Límite de ejecuciones de automatizaciones alcanzado",
     "squad_leader_failed": "Falló el líder del escuadrón",
-    "dispatch_failed": "El trabajo del departamento falló"
+    "dispatch_failed": "El trabajo del departamento falló",
+    "agent_attention": "Necesita tu decisión"
+  },
+  "attention": {
+    "question_from": "Pregunta de {{agent}}",
+    "deadline": "Responde antes de {{time}}",
+    "answered": "Respuesta: {{answer}}",
+    "timed_out": "Nadie respondió antes del plazo; se indicó al agente que decida por su cuenta.",
+    "cancelled": "El agente retiró esta solicitud.",
+    "answer_placeholder": "Escribe tu respuesta…",
+    "submit": "Enviar respuesta"
   },
   "labels": {
     "set_status_to": "Establecer estado en",
@@ -105,7 +115,8 @@
   "toasts": {
     "source_context_retry_started": "Reintento iniciado con el contexto original",
     "archived": "Notificación archivada",
-    "unarchived": "Notificación restaurada"
+    "unarchived": "Notificación restaurada",
+    "answer_sent": "Respuesta enviada"
   },
   "errors": {
     "archived_lookup_failed": "No se ha podido cargar la notificación enlazada",
@@ -121,6 +132,8 @@
     "archive_completed_failed": "No se ha podido archivar lo completado",
     "unarchive_failed": "No se ha podido desarchivar",
     "archived_load_failed": "No se han podido cargar las notificaciones archivadas",
-    "filters_load_failed": "No se han podido cargar los filtros"
+    "filters_load_failed": "No se han podido cargar los filtros",
+    "answer_attention_failed": "No se pudo enviar la respuesta",
+    "attention_not_open": "Esta solicitud ya no está abierta"
   }
 }

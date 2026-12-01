@@ -109,6 +109,7 @@ import {
   resolveDetailItem,
 } from "./inbox-display";
 import { AutopilotQuotaNotice } from "./autopilot-quota-notice";
+import { AttentionRequestCard } from "./attention-request-card";
 import { useT } from "../../i18n";
 import { useIssueLimitUpgradePrompt } from "../../modals/use-issue-limit-upgrade-prompt";
 
@@ -868,7 +869,9 @@ export function InboxPage() {
       <p className="mt-1 text-body text-muted-foreground">
         {typeLabels[detailItem.type]} · {timeAgo(detailItem.created_at)}
       </p>
-      {isAutopilotQuotaNotice(detailItem.type) ? (
+      {detailItem.type === "agent_attention" ? (
+        <AttentionRequestCard item={detailItem} />
+      ) : isAutopilotQuotaNotice(detailItem.type) ? (
         <AutopilotQuotaNotice
           item={detailItem}
           onOpenRecovery={showAutopilotQuotaRecoveryPrompt}

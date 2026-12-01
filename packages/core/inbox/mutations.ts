@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { api } from "../api";
-import { inboxKeys, mapArchivedInboxCache, patchArchivedInboxCaches, type ArchivedInboxCache } from "./queries";
+import { attentionKeys, inboxKeys, mapArchivedInboxCache, patchArchivedInboxCaches, type ArchivedInboxCache } from "./queries";
 import { onInboxInvalidate, onInboxSummaryInvalidate } from "./ws-updaters";
 import { useWorkspaceId } from "../hooks";
 import type { InboxItem } from "../types";
@@ -64,6 +64,24 @@ export function useMarkIssueInboxRead(wsId: string) {
     mutationFn: (issueId: string) => api.markIssueInboxRead(issueId),
     onSuccess: (result) => {
       if (result.count !== 0) refreshInboxAfterWrite(qc, wsId);
+    },
+  });
+}
+
+/**
+ * Answer a HITL attention request. The server settles the request and wakes
+ * the asking agent; the card re-reads the live request, so invalidate that
+ * entry rather than guessing the terminal state here.
+ */
+export function useAnswerAttention() {
+  const qc = useQueryClient();
+  const wsId = useWorkspaceId();
+  return useMutation({
+    mutationFn: ({ id, answer }: { id: string; answer: string }) =>
+      api.answerAttention(id, answer),
+    onSuccess: (_result, variables) => {
+      void qc.invalidateQueries({ queryKey: attentionKeys.detail(variables.id) });
+      refreshInboxAfterWrite(qc, wsId);
     },
   });
 }

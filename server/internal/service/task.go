@@ -1295,6 +1295,13 @@ func (s *TaskService) enqueueIssueTaskWithCommentPlan(ctx context.Context, issue
 	if err := guardIssueNotInTriage(ctx, s.Queries, issue.ID, origin); err != nil {
 		return db.AgentTaskQueue{}, err
 	}
+	// A dependency-gated issue still enqueues: the trigger comments coalesce
+	// here as evidence the run needs, and ClaimAgentTask holds the row until
+	// the prerequisites close. Ensuring the rule keeps the unblock wakeup
+	// scheduled even for edges written before the rule existed.
+	if _, _, err := EnsureDependencyRule(ctx, s.Queries, issue.WorkspaceID, issue.ID); err != nil {
+		slog.Warn("dependency gate: ensure rule failed", "issue_id", util.UUIDToString(issue.ID), "error", err)
+	}
 
 	agent, err := s.Queries.GetAgent(ctx, issue.AssigneeID)
 	if err != nil {
@@ -1473,6 +1480,18 @@ func (s *TaskService) EnqueueTaskForSquadLeaderWithHandoff(ctx context.Context, 
 	return s.enqueueMentionTask(ctx, issue, leaderID, pgtype.UUID{}, true, squadID, false, handoffNote, actorUserID, pgtype.UUID{}, OriginDerived)
 }
 
+// EnqueueTaskForDelegation queues the worker run for a structured delegation.
+// The goal/acceptance brief rides the CLAIM, not the enqueue
+// (handler.buildClaimedTaskResponse), so a coalesced or retried task still
+// carries the delegation protocol; passing it here as a handoff note would
+// duplicate it and go stale on the next revision.
+//
+// actorUserID is the delegating leader task's accountable human, so the run
+// keeps the same human attribution as the leader turn that ordered it.
+func (s *TaskService) EnqueueTaskForDelegation(ctx context.Context, issue db.Issue, workerID pgtype.UUID, actorUserID pgtype.UUID) (db.AgentTaskQueue, error) {
+	return s.enqueueMentionTask(ctx, issue, workerID, pgtype.UUID{}, false, pgtype.UUID{}, false, "", actorUserID, pgtype.UUID{}, OriginDerived)
+}
+
 func (s *TaskService) enqueueMentionTask(ctx context.Context, issue db.Issue, agentID pgtype.UUID, triggerCommentID pgtype.UUID, isLeader bool, squadID pgtype.UUID, forceFreshSession bool, handoffNote string, actorUserID pgtype.UUID, rerunOfTaskID pgtype.UUID, origin RunOrigin) (db.AgentTaskQueue, error) {
 	return s.enqueueMentionTaskWithCommentPlan(ctx, issue, agentID, triggerCommentID, nil, isLeader, squadID, forceFreshSession, handoffNote, actorUserID, rerunOfTaskID, origin, false)
 }
@@ -1480,6 +1499,13 @@ func (s *TaskService) enqueueMentionTask(ctx context.Context, issue db.Issue, ag
 func (s *TaskService) enqueueMentionTaskWithCommentPlan(ctx context.Context, issue db.Issue, agentID pgtype.UUID, triggerCommentID pgtype.UUID, coalescedCommentIDs []pgtype.UUID, isLeader bool, squadID pgtype.UUID, forceFreshSession bool, handoffNote string, actorUserID pgtype.UUID, rerunOfTaskID pgtype.UUID, origin RunOrigin, freshRerun bool) (db.AgentTaskQueue, error) {
 	if err := guardIssueNotInTriage(ctx, s.Queries, issue.ID, origin); err != nil {
 		return db.AgentTaskQueue{}, err
+	}
+	// A dependency-gated issue still enqueues: the trigger comments coalesce
+	// here as evidence the run needs, and ClaimAgentTask holds the row until
+	// the prerequisites close. Ensuring the rule keeps the unblock wakeup
+	// scheduled even for edges written before the rule existed.
+	if _, _, err := EnsureDependencyRule(ctx, s.Queries, issue.WorkspaceID, issue.ID); err != nil {
+		slog.Warn("dependency gate: ensure rule failed", "issue_id", util.UUIDToString(issue.ID), "error", err)
 	}
 	agent, err := s.Queries.GetAgent(ctx, agentID)
 	if err != nil {
