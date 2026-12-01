@@ -146,11 +146,12 @@ func (b *OrgBot) applyFreeText(ctx context.Context, msg InboundMessage, userID p
 		if state.Awaiting == orgBotAwaitTarget {
 			state.Awaiting = ""
 		}
-		// The sentence is the requirement. It does not name a project,
-		// department or squad; those come only from a choice we offered.
+		// Nothing is pinned, so the sentence is routed the way the workbench
+		// composer routes it: a named project or department, then the decision
+		// model and the chat model. An explicit menu or card choice still pins
+		// a target, and later sentences keep using that choice.
 		if !state.hasConcreteTarget() {
-			state.PendingText = text
-			return b.offerTargets(ctx, msg, userID, org, state, true)
+			return b.routeAndDispatch(ctx, msg, userID, org, text, state)
 		}
 		return b.dispatchUsingState(ctx, msg, userID, org, text, state)
 	}
@@ -326,7 +327,11 @@ func (b *OrgBot) routeAndDispatch(ctx context.Context, msg InboundMessage, userI
 			DispatchResult{Outcome: OutcomeDispatchAmbiguous}, state, nil
 	case errors.Is(err, service.ErrDispatchUnroutable):
 		state.PendingText = text
-		return b.offerTargets(ctx, msg, userID, org, state, true)
+		reply, result, state, err := b.offerTargets(ctx, msg, userID, org, state, true)
+		if err != nil || reply == "" {
+			return reply, result, state, err
+		}
+		return orgBotUnroutableCopy + "\n" + reply, result, state, nil
 	case errors.Is(err, service.ErrDispatchTextTooLong):
 		return orgBotP2PTooLongCopy, DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
 	case errors.Is(err, service.ErrDispatchTextRequired):
@@ -351,7 +356,13 @@ func (b *OrgBot) routeAndDispatch(ctx context.Context, msg InboundMessage, userI
 		intended.UnitID = route.Unit.ID
 		intended.UnitPath = route.Path
 	}
-	return b.runDispatch(ctx, msg, userID, org, text, mode, intended, state)
+	reply, result, next, err := b.runDispatch(ctx, msg, userID, org, text, mode, intended, state)
+	if err != nil || result.Outcome != OutcomeDispatchCreated {
+		return reply, result, next, err
+	}
+	// Routing answered this one sentence. It does not pin a target, so the
+	// next sentence is routed on its own words. A tap still pins.
+	return reply, result, forgetRoutedTarget(next), nil
 }
 
 func (b *OrgBot) runDispatch(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, text, mode string, intended, base OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
@@ -807,6 +818,21 @@ func classifyCardAction(token string) (string, string, bool) {
 		return "project_id", strings.TrimSpace(id), true
 	}
 	return "", "", false
+}
+
+// forgetRoutedTarget drops the target a route just used, keeping the issue it
+// created so a later receipt can still name it.
+func forgetRoutedTarget(state OrgBotChatContext) OrgBotChatContext {
+	lastID := state.LastIssueID
+	lastIdentifier := state.LastIssueIdentifier
+	state = clearWorkbenchTarget(state)
+	state.Kind = ""
+	state.Awaiting = ""
+	state.PendingText = ""
+	state.Candidates = nil
+	state.LastIssueID = lastID
+	state.LastIssueIdentifier = lastIdentifier
+	return state
 }
 
 func clearWorkbenchTarget(state OrgBotChatContext) OrgBotChatContext {

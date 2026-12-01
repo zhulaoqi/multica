@@ -97,7 +97,7 @@ func TestOrgBot_RememberedDepartmentUsedOnNextMessage(t *testing.T) {
 	}
 }
 
-func TestOrgBot_ChoiceKeepsTheSentenceAsTheRequirement(t *testing.T) {
+func TestOrgBot_UnselectedSentenceIsRouted(t *testing.T) {
 	dispatcher := &orgBotDispatcherFake{dispatch: createdPayDispatch("账单")}
 	h := newOrgBotHarness(t, boundIdentity(), testOrganization(), dispatcher)
 	router := payRoute()
@@ -111,21 +111,20 @@ func TestOrgBot_ChoiceKeepsTheSentenceAsTheRequirement(t *testing.T) {
 	if _, err := h.bot.Handle(context.Background(), p2pText("m1", "帮我看一下账单")); err != nil {
 		t.Fatalf("first: %v", err)
 	}
-	if len(dispatcher.calls) != 0 {
-		t.Fatalf("the sentence was dispatched before a choice")
-	}
-	res, err := h.bot.Handle(context.Background(), p2pText("m2", "2"))
-	if err != nil {
-		t.Fatalf("second: %v", err)
-	}
-	if res.Outcome != OutcomeDispatchCreated {
-		t.Fatalf("outcome = %q", res.Outcome)
-	}
-	if router.calls != 0 {
-		t.Fatalf("route calls = %d, want 0", router.calls)
+	if router.calls != 1 {
+		t.Fatalf("route calls = %d, want 1", router.calls)
 	}
 	if len(dispatcher.calls) != 1 || dispatcher.calls[0].Description != "帮我看一下账单" || dispatcher.calls[0].UnitID != testUUID(0x21) {
 		t.Fatalf("dispatch = %+v", dispatcher.calls)
+	}
+	if _, err := h.bot.Handle(context.Background(), p2pText("m2", "再看一眼退款")); err != nil {
+		t.Fatalf("second: %v", err)
+	}
+	if router.calls != 2 {
+		t.Fatalf("route calls = %d, want 2", router.calls)
+	}
+	if len(dispatcher.calls) != 2 || dispatcher.calls[1].Description != "再看一眼退款" {
+		t.Fatalf("second dispatch = %+v", dispatcher.calls)
 	}
 }
 
@@ -159,7 +158,7 @@ func TestOrgBot_PersonalTargetIsRemembered(t *testing.T) {
 	}
 }
 
-func TestOrgBot_SentenceDoesNotSelectAProject(t *testing.T) {
+func TestOrgBot_UnselectedSentenceRoutesToTheNamedProject(t *testing.T) {
 	projectID := testUUID(0x31)
 	dispatcher := &orgBotDispatcherFake{dispatch: service.OrgDispatchResult{
 		Issue:   db.Issue{ID: testUUID(0x42), Number: 6, Title: "在aihub里面看下qwen4接了没"},
@@ -174,21 +173,22 @@ func TestOrgBot_SentenceDoesNotSelectAProject(t *testing.T) {
 	}}}
 	h.bot.cfg.Context = &memOrgBotContext{}
 
+	router.result = service.RouteResult{
+		Path: "企业技术中心/研发部/开发二组",
+		Unit: db.ListOrgUnitsRow{ID: testUUID(0x21), Name: "开发二组"},
+		Project: &service.RouteProject{
+			ID: projectID, Name: "AIHUB", Slug: "aihub",
+		},
+	}
 	sentence := "在aihub里面看下qwen4接了没"
 	if _, err := h.bot.Handle(context.Background(), p2pText("m1", sentence)); err != nil {
 		t.Fatalf("sentence: %v", err)
 	}
-	if len(dispatcher.calls) != 0 || router.calls != 0 {
-		t.Fatalf("sentence selected a project: calls=%d routes=%d", len(dispatcher.calls), router.calls)
-	}
-	if _, err := h.bot.Handle(context.Background(), p2pText("m2", "AIHUB")); err != nil {
-		t.Fatalf("pick: %v", err)
+	if router.calls != 1 || router.text != sentence {
+		t.Fatalf("route calls = %d text = %q", router.calls, router.text)
 	}
 	if len(dispatcher.calls) != 1 || dispatcher.calls[0].ProjectID != projectID || dispatcher.calls[0].Description != sentence {
 		t.Fatalf("dispatch = %+v", dispatcher.calls)
-	}
-	if router.calls != 0 {
-		t.Fatalf("route calls = %d, want 0", router.calls)
 	}
 }
 
@@ -375,8 +375,8 @@ func TestOrgBot_AddressedGroupPlainTextDispatches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Handle: %v", err)
 	}
-	if res.Outcome != OutcomeDispatchAmbiguous || len(dispatcher.calls) != 0 {
-		t.Fatalf("outcome = %q calls = %d", res.Outcome, len(dispatcher.calls))
+	if res.Outcome != OutcomeDispatchCreated || len(dispatcher.calls) != 1 || dispatcher.calls[0].UnitID != testUUID(0x21) {
+		t.Fatalf("outcome = %q calls = %+v", res.Outcome, dispatcher.calls)
 	}
 }
 
@@ -737,7 +737,7 @@ func TestOrgBot_UnroutableOffersChoices(t *testing.T) {
 		t.Fatalf("outcome = %q calls = %d", res.Outcome, len(dispatcher.calls))
 	}
 	text := h.client.textSent[0].Text
-	for _, want := range []string{"我的小队", "财务/支付组", "支付中台", "回复序号"} {
+	for _, want := range []string{orgBotUnroutableCopy, "我的小队", "财务/支付组", "支付中台", "回复序号"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("reply missing %q: %q", want, text)
 		}
