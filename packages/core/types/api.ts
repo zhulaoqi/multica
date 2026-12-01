@@ -17,6 +17,8 @@ export interface CreateIssueRequest {
   stage?: number;
   start_date?: string;
   due_date?: string;
+  /** Send the mention text to Feishu. Omitted stays off. */
+  feishu_delivery?: boolean;
   attachment_ids?: string[];
   /** Issue-scoped label IDs to attach in the same transaction as the create.
    *  Unknown or non-issue ids are rejected by the server with 400. */

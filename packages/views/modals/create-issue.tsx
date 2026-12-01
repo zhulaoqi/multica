@@ -283,6 +283,7 @@ export function ManualCreatePanel({
   const [priority, setPriority] = useState<IssuePriority>(
     (data?.priority as IssuePriority | undefined) ?? draft.shared.priority,
   );
+  const [feishuDelivery, setFeishuDelivery] = useState(false);
   const [assigneeType, setAssigneeType] = useState<IssueAssigneeType | undefined>(() => {
     if (data && "assignee_type" in data) {
       return (data.assignee_type as IssueAssigneeType | null) ?? undefined;
@@ -553,6 +554,7 @@ export function ManualCreatePanel({
               description,
               status,
               priority,
+              feishu_delivery: feishuDelivery,
               assignee_type: assigneeType,
               assignee_id: assigneeId,
               start_date: startDate || undefined,
@@ -571,6 +573,7 @@ export function ManualCreatePanel({
           description,
           status,
           priority,
+          feishu_delivery: feishuDelivery,
           assignee_type: assigneeType,
           assignee_id: assigneeId,
           start_date: startDate || undefined,
@@ -1052,6 +1055,23 @@ export function ManualCreatePanel({
             ) : (
               <WorkflowHandoffHint projectId={projectId} status={status} />
             )}
+
+            <div className="px-5 pb-2 shrink-0 space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-body text-foreground">{t(($) => $.create_issue.delivery_inbox)}</span>
+                <span className="text-caption text-muted-foreground">{t(($) => $.create_issue.delivery_inbox_always)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-body text-foreground">{t(($) => $.create_issue.delivery_feishu)}</span>
+                <Switch
+                  size="sm"
+                  checked={feishuDelivery}
+                  onCheckedChange={setFeishuDelivery}
+                  aria-label={t(($) => $.create_issue.delivery_feishu)}
+                />
+              </div>
+              <p className="text-caption text-muted-foreground">{t(($) => $.create_issue.delivery_feishu_hint)}</p>
+            </div>
 
             {/* Property toolbar — each field renders per the Settings → Preferences → Issue creation
                 selection (see showField above). */}

@@ -83,9 +83,12 @@ type IssueResponse struct {
 	Stage     *int32  `json:"stage"`
 	StartDate *string `json:"start_date"`
 	DueDate   *string `json:"due_date"`
-	CreatedAt string  `json:"created_at"`
-	UpdatedAt string  `json:"updated_at"`
-	Revision  int64   `json:"revision"`
+	// FeishuDelivery is the opt-in that copies mention text onto the Feishu
+	// card. Older servers omit it; clients treat absence as false.
+	FeishuDelivery bool   `json:"feishu_delivery"`
+	CreatedAt      string `json:"created_at"`
+	UpdatedAt      string `json:"updated_at"`
+	Revision       int64  `json:"revision"`
 	// LastActivityAt is the latest semantic issue activity. It stays nullable
 	// while the operator-run historical backfill is incomplete.
 	LastActivityAt *string `json:"last_activity_at"`
@@ -498,6 +501,7 @@ func issueToResponse(i db.Issue, issuePrefix string) IssueResponse {
 		Stage:              int4ToPtr(i.Stage),
 		StartDate:          dateToPtr(i.StartDate),
 		DueDate:            dateToPtr(i.DueDate),
+		FeishuDelivery:     i.FeishuDelivery,
 		CreatedAt:          timestampToString(i.CreatedAt),
 		UpdatedAt:          timestampToString(i.UpdatedAt),
 		Revision:           i.Revision,
@@ -3134,6 +3138,10 @@ type CreateIssueRequest struct {
 	OriginID   *string `json:"origin_id,omitempty"`
 
 	AllowDuplicate bool `json:"allow_duplicate,omitempty"`
+	// FeishuDelivery opts this issue into sending mention text on Feishu.
+	// Omitted stays false, unless the creating agent task belongs to an
+	// autopilot that already turned it on.
+	FeishuDelivery *bool `json:"feishu_delivery,omitempty"`
 }
 
 // UnmarshalJSON rejects duplicate object members before Go's ordinary map
@@ -3258,6 +3266,21 @@ func writeIssueCreatePropertyError(w http.ResponseWriter, err error) bool {
 
 func duplicateIssueMessage(issue IssueResponse) string {
 	return issueguard.DuplicateMessage(issue.Identifier, issue.Title, issue.Status)
+}
+
+// autopilotRunDeliversFeishu reports whether the autopilot that fired this
+// run asked for mention text on Feishu. An agent creating the issue from a
+// run_only task does not pass the flag itself; the run carries it.
+func (h *Handler) autopilotRunDeliversFeishu(ctx context.Context, runID pgtype.UUID) bool {
+	run, err := h.Queries.GetAutopilotRun(ctx, runID)
+	if err != nil {
+		return false
+	}
+	ap, err := h.Queries.GetAutopilot(ctx, run.AutopilotID)
+	if err != nil {
+		return false
+	}
+	return ap.FeishuDelivery
 }
 
 func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
@@ -3460,6 +3483,7 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 
 	// Determine creator identity: agent (via X-Agent-ID header) or member.
 	creatorType, actualCreatorID := h.resolveActor(r, creatorID, workspaceID)
+	feishuDelivery := req.FeishuDelivery != nil && *req.FeishuDelivery
 
 	// Optional origin stamping (quick-create / autopilot). Only the
 	// allowed origin types are accepted; anything else is rejected so a
@@ -3507,6 +3531,9 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 				if task, terr := h.Queries.GetAgentTask(r.Context(), taskUUID); terr == nil && uuidToString(task.AgentID) == actualCreatorID {
 					originType = pgtype.Text{String: "agent_create", Valid: true}
 					originID = taskUUID
+					if !feishuDelivery && task.AutopilotRunID.Valid {
+						feishuDelivery = h.autopilotRunDeliversFeishu(r.Context(), task.AutopilotRunID)
+					}
 				}
 			}
 		}
@@ -3561,6 +3588,7 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 		OriginType:     originType,
 		OriginID:       originID,
 		Stage:          ptrToInt4(req.Stage),
+		FeishuDelivery: pgtype.Bool{Bool: feishuDelivery, Valid: feishuDelivery},
 		AttachmentIDs:  attachmentIDs,
 		LabelIDs:       labelIDs,
 		Properties:     properties,

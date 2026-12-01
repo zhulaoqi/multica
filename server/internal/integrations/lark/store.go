@@ -150,6 +150,11 @@ type feishuBindingConfig struct {
 	UnionID string `json:"union_id,omitempty"`
 }
 
+// DecodeInstallation reads a Feishu channel_installation row.
+func DecodeInstallation(row db.ChannelInstallation) (Installation, error) {
+	return installationFromRow(row)
+}
+
 // installationFromRow decodes a channel_installation row (flat columns + JSONB
 // config) into the flat Installation domain struct.
 func installationFromRow(row db.ChannelInstallation) (Installation, error) {

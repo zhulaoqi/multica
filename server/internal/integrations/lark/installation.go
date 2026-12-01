@@ -93,6 +93,25 @@ func (s *InstallationService) Revoke(ctx context.Context, id pgtype.UUID) error 
 // authenticate against the Lark API on behalf of an installation; do
 // NOT use this for read-only display surfaces. The plaintext value
 // must never round-trip through an HTTP response.
+// Credentials decrypts one installation into the token pair a personal card
+// send needs. An empty secret is an error so the caller can fall back.
+func (s *InstallationService) Credentials(inst Installation) (InstallationCredentials, error) {
+	secret, err := s.DecryptAppSecret(inst)
+	if err != nil {
+		return InstallationCredentials{}, err
+	}
+	if secret == "" {
+		return InstallationCredentials{}, errors.New("lark: installation has no app secret")
+	}
+	region := Region(inst.Region)
+	if region == "" {
+		region = RegionFeishu
+	}
+	return InstallationCredentials{
+		AppID: inst.AppID, AppSecret: secret, TenantKey: inst.TenantKey.String, Region: region,
+	}, nil
+}
+
 func (s *InstallationService) DecryptAppSecret(inst Installation) (string, error) {
 	plain, err := s.box.Open(inst.AppSecretEncrypted)
 	if err != nil {

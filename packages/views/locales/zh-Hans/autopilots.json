@@ -334,6 +334,10 @@
     "schedule_add": "添加时间表",
     "error_title_required": "请填写自动化名称。",
     "error_assignee_required": "请选择运行该自动化的智能体或小队。",
+    "delivery_inbox": "收件箱",
+    "delivery_inbox_always": "始终发送",
+    "delivery_feishu": "飞书",
+    "delivery_feishu_hint": "被提及的人收到正文。对方主要智能体的飞书机器人已绑定则用它发送，否则用易研。",
     "output_modes": {
       "create_issue": {
         "label": "创建任务",

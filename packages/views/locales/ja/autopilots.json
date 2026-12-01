@@ -334,6 +334,10 @@
     "schedule_add": "スケジュールを追加",
     "error_title_required": "オートパイロット名を入力してください。",
     "error_assignee_required": "実行するエージェントまたはスクワッドを選択してください。",
+    "delivery_inbox": "受信箱",
+    "delivery_inbox_always": "常に送信",
+    "delivery_feishu": "Feishu",
+    "delivery_feishu_hint": "メンションされた人に本文が届きます。相手の主要エージェントに紐づいた Feishu ボットがあればそちらから、なければ易研から送ります。",
     "output_modes": {
       "create_issue": {
         "label": "タスクを作成",

@@ -334,6 +334,10 @@
     "schedule_add": "Add schedule",
     "error_title_required": "Enter a name for this autopilot.",
     "error_assignee_required": "Choose the agent or squad that will run this autopilot.",
+    "delivery_inbox": "Inbox",
+    "delivery_inbox_always": "Always sent",
+    "delivery_feishu": "Feishu",
+    "delivery_feishu_hint": "Mentioned people receive the text. A bound bot on their primary agent sends it; otherwise Yiyan does.",
     "output_modes": {
       "create_issue": {
         "label": "Create issue",

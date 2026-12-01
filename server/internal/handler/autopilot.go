@@ -41,11 +41,14 @@ type AutopilotResponse struct {
 	// AssigneeType is "agent" or "squad". Path A from MUL-2429: when set
 	// to "squad", AssigneeID points at squad(id) rather than agent(id) and
 	// dispatch resolves to squad.leader_id at run time.
-	AssigneeType       string  `json:"assignee_type"`
-	AssigneeID         string  `json:"assignee_id"`
-	Status             string  `json:"status"`
-	PauseReason        *string `json:"pause_reason"`
-	ExecutionMode      string  `json:"execution_mode"`
+	AssigneeType  string  `json:"assignee_type"`
+	AssigneeID    string  `json:"assignee_id"`
+	Status        string  `json:"status"`
+	PauseReason   *string `json:"pause_reason"`
+	ExecutionMode string  `json:"execution_mode"`
+	// FeishuDelivery pushes the mention text to Feishu. Inbox delivery is
+	// unconditional and does not read this flag.
+	FeishuDelivery     bool    `json:"feishu_delivery"`
 	IssueTitleTemplate *string `json:"issue_title_template"`
 	CreatedByType      string  `json:"created_by_type"`
 	CreatedByID        string  `json:"created_by_id"`
@@ -209,6 +212,7 @@ func autopilotToResponse(a db.Autopilot, subscribers []db.AutopilotSubscriber) A
 		Status:             a.Status,
 		PauseReason:        textToPtr(a.PauseReason),
 		ExecutionMode:      a.ExecutionMode,
+		FeishuDelivery:     a.FeishuDelivery,
 		IssueTitleTemplate: textToPtr(a.IssueTitleTemplate),
 		CreatedByType:      a.CreatedByType,
 		CreatedByID:        uuidToString(a.CreatedByID),
@@ -365,6 +369,7 @@ type CreateAutopilotRequest struct {
 	AssigneeType       *string           `json:"assignee_type"`
 	AssigneeID         string            `json:"assignee_id"`
 	ExecutionMode      string            `json:"execution_mode"`
+	FeishuDelivery     *bool             `json:"feishu_delivery,omitempty"`
 	IssueTitleTemplate *string           `json:"issue_title_template"`
 	Subscribers        []SubscriberInput `json:"subscribers"`
 }
@@ -377,6 +382,7 @@ type UpdateAutopilotRequest struct {
 	AssigneeID         *string `json:"assignee_id"`
 	Status             *string `json:"status"`
 	ExecutionMode      *string `json:"execution_mode"`
+	FeishuDelivery     *bool   `json:"feishu_delivery,omitempty"`
 	IssueTitleTemplate *string `json:"issue_title_template"`
 	// Wholesale replacement when present; omit to leave subscribers untouched.
 	Subscribers []SubscriberInput `json:"subscribers"`
@@ -911,6 +917,7 @@ func (h *Handler) CreateAutopilot(w http.ResponseWriter, r *http.Request) {
 		Description:        ptrToText(req.Description),
 		IssueTitleTemplate: ptrToText(req.IssueTitleTemplate),
 		ProjectID:          projectID,
+		FeishuDelivery:     req.FeishuDelivery != nil && *req.FeishuDelivery,
 	})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to create autopilot")
@@ -1080,6 +1087,9 @@ func (h *Handler) UpdateAutopilot(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.ExecutionMode != nil {
 		params.ExecutionMode = pgtype.Text{String: *req.ExecutionMode, Valid: true}
+	}
+	if _, ok := rawFields["feishu_delivery"]; ok && req.FeishuDelivery != nil {
+		params.FeishuDelivery = pgtype.Bool{Bool: *req.FeishuDelivery, Valid: true}
 	}
 	if _, ok := rawFields["description"]; ok {
 		params.Description = ptrToText(req.Description)

@@ -95,6 +95,9 @@ type IssueCreateParams struct {
 	// Stage groups this issue into an ordered barrier group under its parent
 	// (NULL = unstaged). See issue_wakeup_system.go for the staged-barrier wake.
 	Stage pgtype.Int4
+	// FeishuDelivery copies the mention text onto the Feishu card. Zero leaves
+	// the column false.
+	FeishuDelivery pgtype.Bool
 	// SourceContext is set only by the comment-scoped manual create endpoint.
 	// Its immutable snapshot and cloned attachment rows commit in the same
 	// transaction as the new issue.
@@ -389,49 +392,51 @@ func (s *IssueService) Create(ctx context.Context, p IssueCreateParams, opts Iss
 	var assignedTask db.AgentTaskQueue
 	if p.OriginType.Valid {
 		issue, err = qtx.CreateIssueWithOrigin(ctx, db.CreateIssueWithOriginParams{
-			ID:            dbid.NewV7(),
-			WorkspaceID:   p.WorkspaceID,
-			Title:         p.Title,
-			Description:   p.Description,
-			Status:        p.Status,
-			Priority:      p.Priority,
-			AssigneeType:  p.AssigneeType,
-			AssigneeID:    p.AssigneeID,
-			CreatorType:   p.CreatorType,
-			CreatorID:     p.CreatorID,
-			ParentIssueID: p.ParentIssueID,
-			Position:      newPosition,
-			StartDate:     p.StartDate,
-			DueDate:       p.DueDate,
-			Number:        issueNumber,
-			ProjectID:     projectID,
-			OriginType:    p.OriginType,
-			OriginID:      p.OriginID,
-			Stage:         p.Stage,
-			Properties:    properties,
-			OrgUnitID:     orgUnitID,
+			ID:             dbid.NewV7(),
+			WorkspaceID:    p.WorkspaceID,
+			Title:          p.Title,
+			Description:    p.Description,
+			Status:         p.Status,
+			Priority:       p.Priority,
+			AssigneeType:   p.AssigneeType,
+			AssigneeID:     p.AssigneeID,
+			CreatorType:    p.CreatorType,
+			CreatorID:      p.CreatorID,
+			ParentIssueID:  p.ParentIssueID,
+			Position:       newPosition,
+			StartDate:      p.StartDate,
+			DueDate:        p.DueDate,
+			Number:         issueNumber,
+			ProjectID:      projectID,
+			OriginType:     p.OriginType,
+			OriginID:       p.OriginID,
+			Stage:          p.Stage,
+			Properties:     properties,
+			OrgUnitID:      orgUnitID,
+			FeishuDelivery: p.FeishuDelivery,
 		})
 	} else {
 		issue, err = qtx.CreateIssue(ctx, db.CreateIssueParams{
-			ID:            dbid.NewV7(),
-			WorkspaceID:   p.WorkspaceID,
-			Title:         p.Title,
-			Description:   p.Description,
-			Status:        p.Status,
-			Priority:      p.Priority,
-			AssigneeType:  p.AssigneeType,
-			AssigneeID:    p.AssigneeID,
-			CreatorType:   p.CreatorType,
-			CreatorID:     p.CreatorID,
-			ParentIssueID: p.ParentIssueID,
-			Position:      newPosition,
-			StartDate:     p.StartDate,
-			DueDate:       p.DueDate,
-			Number:        issueNumber,
-			ProjectID:     projectID,
-			Stage:         p.Stage,
-			Properties:    properties,
-			OrgUnitID:     orgUnitID,
+			ID:             dbid.NewV7(),
+			WorkspaceID:    p.WorkspaceID,
+			Title:          p.Title,
+			Description:    p.Description,
+			Status:         p.Status,
+			Priority:       p.Priority,
+			AssigneeType:   p.AssigneeType,
+			AssigneeID:     p.AssigneeID,
+			CreatorType:    p.CreatorType,
+			CreatorID:      p.CreatorID,
+			ParentIssueID:  p.ParentIssueID,
+			Position:       newPosition,
+			StartDate:      p.StartDate,
+			DueDate:        p.DueDate,
+			Number:         issueNumber,
+			ProjectID:      projectID,
+			Stage:          p.Stage,
+			Properties:     properties,
+			OrgUnitID:      orgUnitID,
+			FeishuDelivery: p.FeishuDelivery,
 		})
 	}
 	if err != nil {

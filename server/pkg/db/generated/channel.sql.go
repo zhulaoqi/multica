@@ -1549,6 +1549,38 @@ func (q *Queries) FindReusableChannelUserBinding(ctx context.Context, arg FindRe
 	return i, err
 }
 
+const getActiveFeishuInstallationForAgent = `-- name: GetActiveFeishuInstallationForAgent :one
+SELECT id, workspace_id, agent_id, channel_type, config, status, ws_lease_token, ws_lease_expires_at, installer_user_id, installed_at, created_at, updated_at FROM channel_installation
+WHERE agent_id = $1
+  AND channel_type = 'feishu'
+  AND status = 'active'
+ORDER BY installed_at DESC
+LIMIT 1
+`
+
+// The live Feishu bot mounted on one agent. A project twin is often a
+// projection; callers pass the source agent when the bot lives on it.
+// agent_id is globally unique, so the installation may sit in another workspace.
+func (q *Queries) GetActiveFeishuInstallationForAgent(ctx context.Context, agentID pgtype.UUID) (ChannelInstallation, error) {
+	row := q.db.QueryRow(ctx, getActiveFeishuInstallationForAgent, agentID)
+	var i ChannelInstallation
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.AgentID,
+		&i.ChannelType,
+		&i.Config,
+		&i.Status,
+		&i.WsLeaseToken,
+		&i.WsLeaseExpiresAt,
+		&i.InstallerUserID,
+		&i.InstalledAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getChannelChatContextGeneration = `-- name: GetChannelChatContextGeneration :one
 SELECT chat_session_id, revision, history_start_message_id, history_end_message_id, history_boundary_pending, pending_fresh, initiator_user_id, created_at, last_message_id, last_thread_id, last_sender_id FROM channel_chat_context_generation
 WHERE chat_session_id = $1
@@ -2027,6 +2059,38 @@ type GetChannelUserBindingByUserIDParams struct {
 // re-checks membership after this lookup.
 func (q *Queries) GetChannelUserBindingByUserID(ctx context.Context, arg GetChannelUserBindingByUserIDParams) (ChannelUserBinding, error) {
 	row := q.db.QueryRow(ctx, getChannelUserBindingByUserID, arg.InstallationID, arg.ChannelUserID)
+	var i ChannelUserBinding
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.MulticaUserID,
+		&i.InstallationID,
+		&i.ChannelType,
+		&i.ChannelUserID,
+		&i.Config,
+		&i.BoundAt,
+	)
+	return i, err
+}
+
+const getChannelUserBindingForMemberOnInstallation = `-- name: GetChannelUserBindingForMemberOnInstallation :one
+SELECT id, workspace_id, multica_user_id, installation_id, channel_type, channel_user_id, config, bound_at FROM channel_user_binding
+WHERE installation_id = $1
+  AND multica_user_id = $2
+  AND channel_type = 'feishu'
+ORDER BY bound_at DESC
+LIMIT 1
+`
+
+type GetChannelUserBindingForMemberOnInstallationParams struct {
+	InstallationID pgtype.UUID `json:"installation_id"`
+	MulticaUserID  pgtype.UUID `json:"multica_user_id"`
+}
+
+// This person's open_id on one bot. Feishu open_ids do not transfer across apps,
+// so a binding on 易研 cannot address a different bot.
+func (q *Queries) GetChannelUserBindingForMemberOnInstallation(ctx context.Context, arg GetChannelUserBindingForMemberOnInstallationParams) (ChannelUserBinding, error) {
+	row := q.db.QueryRow(ctx, getChannelUserBindingForMemberOnInstallation, arg.InstallationID, arg.MulticaUserID)
 	var i ChannelUserBinding
 	err := row.Scan(
 		&i.ID,

@@ -36,6 +36,7 @@ import {
   PopoverDescription,
 } from "@multica/ui/components/ui/popover";
 import { Button } from "@multica/ui/components/ui/button";
+import { Switch } from "@multica/ui/components/ui/switch";
 import { useCurrentWorkspace } from "@multica/core/paths";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { agentListOptions, squadListOptions } from "@multica/core/workspace/queries";
@@ -82,6 +83,7 @@ export interface AutopilotInitial {
   assignee_type: AutopilotAssigneeType;
   assignee_id: string;
   execution_mode: AutopilotExecutionMode;
+  feishu_delivery?: boolean;
   subscriber_user_ids?: string[];
 }
 
@@ -152,6 +154,7 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
   const [executionMode, setExecutionMode] = useState<AutopilotExecutionMode>(
     initial.execution_mode ?? "create_issue",
   );
+  const [feishuDelivery, setFeishuDelivery] = useState(initial.feishu_delivery ?? false);
   const [subscriberUserIds, setSubscriberUserIds] = useState<string[]>(
     initial.subscriber_user_ids ?? [],
   );
@@ -319,6 +322,7 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
           assignee_type: assigneeType,
           assignee_id: assigneeId,
           execution_mode: executionMode,
+          feishu_delivery: feishuDelivery,
           subscribers: subscriberUserIds.map((user_id) => ({
             user_type: "member" as const,
             user_id,
@@ -372,6 +376,7 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
           assignee_type: assigneeType,
           assignee_id: assigneeId,
           execution_mode: executionMode,
+          feishu_delivery: feishuDelivery,
           subscribers: subscriberUserIds.map((user_id) => ({
             user_type: "member" as const,
             user_id,
@@ -621,6 +626,11 @@ export function AutopilotDialog(props: AutopilotDialogProps) {
 
             <OutputModeSection mode={executionMode} onChange={setExecutionMode} />
 
+            <DeliverySection
+              feishu={feishuDelivery}
+              onFeishuChange={setFeishuDelivery}
+            />
+
             {/* Shown for BOTH output modes (MUL-6681). The project is not only
                 issue routing: for a run_only autopilot it is the ONLY source of
                 project context the daemon has (there is no issue to inherit it
@@ -829,6 +839,36 @@ function AgentSection({
           {t(($) => $.dialog.error_assignee_required)}
         </p>
       )}
+    </div>
+  );
+}
+
+function DeliverySection({
+  feishu,
+  onFeishuChange,
+}: {
+  feishu: boolean;
+  onFeishuChange: (value: boolean) => void;
+}) {
+  const { t } = useT("autopilots");
+  return (
+    <div>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-body text-foreground">{t(($) => $.dialog.delivery_inbox)}</span>
+          <span className="text-caption text-muted-foreground">{t(($) => $.dialog.delivery_inbox_always)}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-body text-foreground">{t(($) => $.dialog.delivery_feishu)}</span>
+          <Switch
+            size="sm"
+            checked={feishu}
+            onCheckedChange={onFeishuChange}
+            aria-label={t(($) => $.dialog.delivery_feishu)}
+          />
+        </div>
+        <p className="text-caption text-muted-foreground">{t(($) => $.dialog.delivery_feishu_hint)}</p>
+      </div>
     </div>
   );
 }

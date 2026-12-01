@@ -251,6 +251,7 @@ type Autopilot struct {
 	AssigneeType       string             `json:"assignee_type"`
 	ProjectID          pgtype.UUID        `json:"project_id"`
 	PauseReason        pgtype.Text        `json:"pause_reason"`
+	FeishuDelivery     bool               `json:"feishu_delivery"`
 }
 
 type AutopilotCollaborator struct {
@@ -984,6 +985,7 @@ type Issue struct {
 	TriageState        pgtype.Text        `json:"triage_state"`
 	DuplicateOfIssueID pgtype.UUID        `json:"duplicate_of_issue_id"`
 	OrgUnitID          pgtype.UUID        `json:"org_unit_id"`
+	FeishuDelivery     bool               `json:"feishu_delivery"`
 }
 
 type IssueChildEvent struct {

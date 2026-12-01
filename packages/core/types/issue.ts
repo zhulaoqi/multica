@@ -229,6 +229,11 @@ export interface Issue {
   // + local formatting, which shifts the day by the viewer's offset.
   start_date: string | null;
   due_date: string | null;
+  /**
+   * Opt-in Feishu delivery of mention text. Older servers omit it; treat
+   * absence as off. List responses that predate the column also omit it.
+   */
+  feishu_delivery?: boolean;
   metadata: IssueMetadata;
   // Custom property values keyed by property definition id. Always present
   // in responses (empty object when unset), mirroring `metadata`.

@@ -73,6 +73,27 @@ ON CONFLICT (channel_type, (config ->> 'app_id')) DO UPDATE SET
 WHERE channel_installation.workspace_id = EXCLUDED.workspace_id
 RETURNING *;
 
+-- name: GetActiveFeishuInstallationForAgent :one
+-- The live Feishu bot mounted on one agent. A project twin is often a
+-- projection; callers pass the source agent when the bot lives on it.
+-- agent_id is globally unique, so the installation may sit in another workspace.
+SELECT * FROM channel_installation
+WHERE agent_id = $1
+  AND channel_type = 'feishu'
+  AND status = 'active'
+ORDER BY installed_at DESC
+LIMIT 1;
+
+-- name: GetChannelUserBindingForMemberOnInstallation :one
+-- This person's open_id on one bot. Feishu open_ids do not transfer across apps,
+-- so a binding on 易研 cannot address a different bot.
+SELECT * FROM channel_user_binding
+WHERE installation_id = $1
+  AND multica_user_id = $2
+  AND channel_type = 'feishu'
+ORDER BY bound_at DESC
+LIMIT 1;
+
 -- name: GetChannelInstallation :one
 -- Scoped by channel_type: a per-channel caller (e.g. the Feishu store)
 -- must never resolve another channel's installation by guessing its UUID.

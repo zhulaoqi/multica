@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/events"
@@ -551,6 +552,25 @@ func notifyDirect(
 	})
 }
 
+// feishuMentionBody is the text a Feishu card should carry for this mention.
+// The issue opt-in is the only gate; an empty result leaves the existing
+// title-only card in place.
+func feishuMentionBody(ctx context.Context, queries *db.Queries, issueID, sourceText string) string {
+	sourceText = strings.TrimSpace(sourceText)
+	if sourceText == "" || queries == nil {
+		return ""
+	}
+	id, err := util.ParseUUID(issueID)
+	if err != nil || !id.Valid {
+		return ""
+	}
+	issue, err := queries.GetIssue(ctx, id)
+	if err != nil || !issue.FeishuDelivery {
+		return ""
+	}
+	return sourceText
+}
+
 // notifyMentionedMembers creates inbox items for each @mentioned member,
 // excluding the actor and any IDs in the skip set. When an @all mention is
 // present, all workspace members are notified (excluding agents).
@@ -564,6 +584,7 @@ func notifyMentionedMembers(
 	issueStatus string,
 	title string,
 	skip map[string]bool,
+	sourceText string,
 	details []byte,
 ) {
 	// Collect the set of member IDs to notify.
@@ -629,6 +650,7 @@ func notifyMentionedMembers(
 		}
 	}
 	mentionPrefs := loadUserPrefs(context.Background(), queries, e.WorkspaceID, mentionUserIDs)
+	body := feishuMentionBody(context.Background(), queries, issueID, sourceText)
 
 	for id := range recipientIDs {
 		if id == e.ActorID || skip[id] {
@@ -649,6 +671,7 @@ func notifyMentionedMembers(
 			Severity:      "info",
 			IssueID:       parseUUID(issueID),
 			Title:         title,
+			Body:          util.StrToText(body),
 			ActorType:     util.StrToText(e.ActorType),
 			ActorID:       optionalUUID(e.ActorID),
 			Details:       details,
@@ -713,7 +736,7 @@ func registerNotificationListeners(bus *events.Bus, queries *db.Queries) {
 		if issue.Description != nil && *issue.Description != "" {
 			mentions := parseMentions(*issue.Description)
 			notifyMentionedMembers(bus, queries, e, mentions, issue.ID, issue.Title, issue.Status,
-				issue.Title, skip, emptyDetails)
+				issue.Title, skip, *issue.Description, emptyDetails)
 		}
 	})
 
@@ -902,7 +925,7 @@ func registerNotificationListeners(bus *events.Bus, queries *db.Queries) {
 				}
 				skip := map[string]bool{e.ActorID: true}
 				notifyMentionedMembers(bus, queries, e, added, issue.ID, issue.Title, issue.Status,
-					issue.Title, skip, emptyDetails)
+					issue.Title, skip, *issue.Description, emptyDetails)
 			}
 		}
 	})
@@ -965,7 +988,7 @@ func registerNotificationListeners(bus *events.Bus, queries *db.Queries) {
 		if len(mentions) > 0 {
 			skip := map[string]bool{e.ActorID: true}
 			notifyMentionedMembers(bus, queries, e, mentions, issueID, issueTitle, issueStatus,
-				issueTitle, skip, commentDetails)
+				issueTitle, skip, commentContent, commentDetails)
 		}
 	})
 

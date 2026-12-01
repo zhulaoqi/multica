@@ -334,6 +334,10 @@
     "schedule_add": "新增時間表",
     "error_title_required": "請填寫自動化名稱。",
     "error_assignee_required": "請選擇執行該自動化的 AI 代理或小隊。",
+    "delivery_inbox": "收件箱",
+    "delivery_inbox_always": "始終發送",
+    "delivery_feishu": "飛書",
+    "delivery_feishu_hint": "被提及的人收到正文。對方主要智能體的飛書機器人已綁定則用它發送，否則用易研。",
     "output_modes": {
       "create_issue": {
         "label": "建立任務",

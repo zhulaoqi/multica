@@ -334,6 +334,10 @@
     "schedule_add": "일정 추가",
     "error_title_required": "오토파일럿 이름을 입력하세요.",
     "error_assignee_required": "실행할 에이전트 또는 스쿼드를 선택하세요.",
+    "delivery_inbox": "받은편지함",
+    "delivery_inbox_always": "항상 보냄",
+    "delivery_feishu": "Feishu",
+    "delivery_feishu_hint": "멘션된 사람에게 본문이 갑니다. 상대의 주요 에이전트에 묶인 Feishu 봇이 있으면 그 봇이, 없으면 이옌이 보냅니다.",
     "output_modes": {
       "create_issue": {
         "label": "태스크 생성",

@@ -36,6 +36,9 @@ export interface Autopilot {
   // pauses and older servers.
   pause_reason?: string | null;
   execution_mode: AutopilotExecutionMode;
+  // Opt-in: mentioned people receive the text on Feishu. Absent on older
+  // servers — treat that as off.
+  feishu_delivery?: boolean;
   issue_title_template: string | null;
   created_by_type: string;
   created_by_id: string;
@@ -162,6 +165,7 @@ export interface CreateAutopilotRequest {
   assignee_type?: AutopilotAssigneeType;
   assignee_id: string;
   execution_mode: AutopilotExecutionMode;
+  feishu_delivery?: boolean;
   issue_title_template?: string;
   subscribers?: AutopilotSubscriberInput[];
 }
@@ -176,6 +180,7 @@ export interface UpdateAutopilotRequest {
   assignee_id?: string;
   status?: AutopilotStatus;
   execution_mode?: AutopilotExecutionMode;
+  feishu_delivery?: boolean;
   issue_title_template?: string | null;
   // When present, fully replaces the autopilot's subscriber template;
   // omit to leave it untouched.

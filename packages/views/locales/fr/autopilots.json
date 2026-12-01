@@ -334,6 +334,10 @@
     "schedule_add": "Ajouter une planification",
     "error_title_required": "Saisissez un nom pour cette automatisation.",
     "error_assignee_required": "Choisissez l'agent ou le squad qui exécutera cette automatisation.",
+    "delivery_inbox": "Boîte de réception",
+    "delivery_inbox_always": "Toujours envoyé",
+    "delivery_feishu": "Feishu",
+    "delivery_feishu_hint": "Les personnes mentionnées reçoivent le texte. Le bot Feishu de leur agent principal l'envoie s'il est lié ; sinon, Yiyan.",
     "output_modes": {
       "create_issue": {
         "label": "Créer une tâche",

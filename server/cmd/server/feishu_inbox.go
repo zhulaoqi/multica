@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/multica-ai/multica/server/internal/events"
 	"github.com/multica-ai/multica/server/internal/handler"
 	"github.com/multica-ai/multica/server/internal/integrations/lark"
@@ -77,6 +79,10 @@ func deliverFeishuInbox(ctx context.Context, queries *db.Queries, dispatcher *se
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 	target, ok := resolveFeishuInboxTarget(ctx, queries, installations, appID, appSecret, item)
+	if personal, found := resolveMentionBot(ctx, queries, installations, item); found {
+		target = personal
+		ok = true
+	}
 	if !ok {
 		return
 	}
@@ -184,7 +190,7 @@ func feishuInboxCard(ctx context.Context, queries *db.Queries, item map[string]a
 		lines = append(lines, change)
 	}
 	if body != "" {
-		lines = append(lines, body)
+		lines = append(lines, truncateFeishuBody(body))
 	}
 	text := strings.Join(lines, "\n")
 	if text == "" {
@@ -376,6 +382,72 @@ func feishuInboxLink(ctx context.Context, queries *db.Queries, item map[string]a
 		link += "?issue=" + issueID
 	}
 	return link
+}
+
+const feishuInboxBodyLimit = 6000
+
+func truncateFeishuBody(body string) string {
+	runes := []rune(body)
+	if len(runes) <= feishuInboxBodyLimit {
+		return body
+	}
+	return strings.TrimSpace(string(runes[:feishuInboxBodyLimit])) + "\n\n…"
+}
+
+// mentionBotAgentID is the agent that owns the Feishu bot. A project primary
+// twin is often a projection; the bot is mounted on its source.
+func mentionBotAgentID(agent db.Agent) pgtype.UUID {
+	if agent.SourceAgentID.Valid {
+		return agent.SourceAgentID
+	}
+	return agent.ID
+}
+
+// resolveMentionBot sends a mention's text through the recipient's own bot
+// when that person has bound the bot mounted on their primary agent.
+// Otherwise the caller keeps the 易研 card.
+func resolveMentionBot(ctx context.Context, queries *db.Queries, installations *lark.InstallationService, item map[string]any) (feishuInboxTarget, bool) {
+	if queries == nil || installations == nil {
+		return feishuInboxTarget{}, false
+	}
+	if mapString(item, "recipient_type") != "member" || mapString(item, "type") != "mentioned" {
+		return feishuInboxTarget{}, false
+	}
+	if strings.TrimSpace(inboxMapBody(item)) == "" {
+		return feishuInboxTarget{}, false
+	}
+	recipientID, err := util.ParseUUID(mapString(item, "recipient_id"))
+	workspaceID, wsErr := util.ParseUUID(mapString(item, "workspace_id"))
+	if err != nil || wsErr != nil || !recipientID.Valid || !workspaceID.Valid {
+		return feishuInboxTarget{}, false
+	}
+	agent, err := queries.GetPrimaryAgentForOwner(ctx, db.GetPrimaryAgentForOwnerParams{
+		WorkspaceID: workspaceID,
+		OwnerID:     recipientID,
+	})
+	if err != nil {
+		return feishuInboxTarget{}, false
+	}
+	instRow, err := queries.GetActiveFeishuInstallationForAgent(ctx, mentionBotAgentID(agent))
+	if err != nil {
+		return feishuInboxTarget{}, false
+	}
+	binding, err := queries.GetChannelUserBindingForMemberOnInstallation(ctx, db.GetChannelUserBindingForMemberOnInstallationParams{
+		InstallationID: instRow.ID,
+		MulticaUserID:  recipientID,
+	})
+	if err != nil || binding.ChannelUserID == "" {
+		return feishuInboxTarget{}, false
+	}
+	decoded, err := lark.DecodeInstallation(instRow)
+	if err != nil {
+		return feishuInboxTarget{}, false
+	}
+	creds, err := installations.Credentials(decoded)
+	if err != nil {
+		return feishuInboxTarget{}, false
+	}
+	return feishuInboxTarget{creds: creds, openID: binding.ChannelUserID}, true
 }
 
 func inboxMapBody(item map[string]any) string {

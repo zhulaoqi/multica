@@ -751,16 +751,17 @@ func (s *AutopilotService) dispatchCreateIssue(ctx context.Context, ap db.Autopi
 		// is captured separately via origin_type=autopilot + origin_id. For
 		// squad-assigned autopilots, the creator is the resolved leader —
 		// the same agent the issue listener will end up enqueueing.
-		CreatorType:   "agent",
-		CreatorID:     leader.ID,
-		ParentIssueID: pgtype.UUID{},
-		Position:      newPosition,
-		StartDate:     pgtype.Date{},
-		DueDate:       pgtype.Date{},
-		Number:        issueNumber,
-		ProjectID:     projectID,
-		OriginType:    pgtype.Text{String: "autopilot", Valid: true},
-		OriginID:      ap.ID,
+		CreatorType:    "agent",
+		CreatorID:      leader.ID,
+		ParentIssueID:  pgtype.UUID{},
+		Position:       newPosition,
+		StartDate:      pgtype.Date{},
+		DueDate:        pgtype.Date{},
+		Number:         issueNumber,
+		ProjectID:      projectID,
+		OriginType:     pgtype.Text{String: "autopilot", Valid: true},
+		OriginID:       ap.ID,
+		FeishuDelivery: pgtype.Bool{Bool: ap.FeishuDelivery, Valid: true},
 	})
 	if err != nil {
 		return fmt.Errorf("create issue: %w", err)

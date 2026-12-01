@@ -334,6 +334,10 @@
     "schedule_add": "Añadir programación",
     "error_title_required": "Introduce un nombre para esta automatización.",
     "error_assignee_required": "Elige el agente o squad que ejecutará esta automatización.",
+    "delivery_inbox": "Bandeja",
+    "delivery_inbox_always": "Siempre",
+    "delivery_feishu": "Feishu",
+    "delivery_feishu_hint": "Quien sea mencionado recibe el texto. Si el bot de Feishu de su agente principal está vinculado, envía ese bot; si no, Yiyan.",
     "output_modes": {
       "create_issue": {
         "label": "Crear tarea",
