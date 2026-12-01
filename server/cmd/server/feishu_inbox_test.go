@@ -69,7 +69,7 @@ func TestFeishuInboxCardUsesChineseLabel(t *testing.T) {
 		"title":    "看一下这个任务",
 		"body":     "这里需要你确认",
 		"severity": "action_required",
-	}, lark.OrgDispatchWorker{})
+	}, lark.OrgDispatchWorker{}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,6 +96,40 @@ func TestFeishuInboxCardUsesChineseLabel(t *testing.T) {
 	}
 }
 
+func TestFeishuInboxCardMarksYiyanFallbackInGreyItalic(t *testing.T) {
+	t.Setenv("MULTICA_APP_URL", "https://app.example.com")
+	item := map[string]any{
+		"type":  "mentioned",
+		"title": "每日新闻摘要",
+		"body":  "今天的摘要",
+	}
+	card, err := feishuInboxCard(context.Background(), nil, item, lark.OrgDispatchWorker{}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"今天的摘要",
+		"<font color='grey'>",
+		"您尚未绑定本人主要智能体对应的飞书机器人",
+		"由易研代为发送",
+		"占用易研的发送资源",
+	} {
+		if !strings.Contains(card, want) {
+			t.Fatalf("fallback card missing %q:\n%s", want, card)
+		}
+	}
+	if !strings.Contains(card, "*<font color='grey'>提示：") {
+		t.Fatalf("fallback notice should be grey italic markdown:\n%s", card)
+	}
+	plain, err := feishuInboxCard(context.Background(), nil, item, lark.OrgDispatchWorker{}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(plain, "由易研代为发送") {
+		t.Fatalf("a card from the recipient's own bot must not carry the fallback notice:\n%s", plain)
+	}
+}
+
 func TestFeishuInboxCardStatesTheNewStatusAndAssignee(t *testing.T) {
 	t.Setenv("MULTICA_APP_URL", "https://app.example.com")
 	status, err := feishuInboxCard(context.Background(), nil, map[string]any{
@@ -106,7 +140,7 @@ func TestFeishuInboxCardStatesTheNewStatusAndAssignee(t *testing.T) {
 			"from": "todo",
 			"to":   "in_progress",
 		},
-	}, lark.OrgDispatchWorker{})
+	}, lark.OrgDispatchWorker{}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +163,7 @@ func TestFeishuInboxCardStatesTheNewStatusAndAssignee(t *testing.T) {
 			"new_assignee_type":  "agent",
 			"new_assignee_id":    "00000000-0000-0000-0000-000000000002",
 		},
-	}, lark.OrgDispatchWorker{})
+	}, lark.OrgDispatchWorker{}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +187,7 @@ func TestFeishuInboxCardNamesWhoIsDoingTheWork(t *testing.T) {
 		"details":  map[string]string{"from": "todo", "to": "in_review"},
 	}
 	worker := lark.NewOrgDispatchWorker(service.DispatchHandoff{Kind: service.DispatchHandoffProject, Name: "AIHUB"}, true, "hzg的cursor")
-	card, err := feishuInboxCard(context.Background(), nil, item, worker)
+	card, err := feishuInboxCard(context.Background(), nil, item, worker, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +201,7 @@ func TestFeishuInboxCardNamesWhoIsDoingTheWork(t *testing.T) {
 		last = at
 	}
 
-	plain, err := feishuInboxCard(context.Background(), nil, item, lark.OrgDispatchWorker{})
+	plain, err := feishuInboxCard(context.Background(), nil, item, lark.OrgDispatchWorker{}, false)
 	if err != nil {
 		t.Fatal(err)
 	}

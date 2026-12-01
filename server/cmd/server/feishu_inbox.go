@@ -79,14 +79,23 @@ func deliverFeishuInbox(ctx context.Context, queries *db.Queries, dispatcher *se
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 	target, ok := resolveFeishuInboxTarget(ctx, queries, installations, appID, appSecret, item)
+	personalBot := false
 	if personal, found := resolveMentionBot(ctx, queries, installations, item); found {
 		target = personal
 		ok = true
+		personalBot = true
 	}
 	if !ok {
 		return
 	}
-	card, err := feishuInboxCard(ctx, queries, item, feishuInboxWorker(ctx, queries, dispatcher, item))
+	// Only the 易研 fallback for an opted-in mention carries the binding notice.
+	// A card sent by the recipient's own bot, or an ordinary status card, does not.
+	yiyanFallback := !personalBot &&
+		mapString(item, "type") == "mentioned" &&
+		strings.TrimSpace(inboxMapBody(item)) != "" &&
+		appID != "" &&
+		target.creds.AppID == appID
+	card, err := feishuInboxCard(ctx, queries, item, feishuInboxWorker(ctx, queries, dispatcher, item), yiyanFallback)
 	if err != nil || card == "" {
 		return
 	}
@@ -167,7 +176,12 @@ func feishuInboxWorker(ctx context.Context, queries *db.Queries, dispatcher *ser
 	return lark.NewOrgDispatchWorker(handoff, forRequester, agent)
 }
 
-func feishuInboxCard(ctx context.Context, queries *db.Queries, item map[string]any, worker lark.OrgDispatchWorker) (string, error) {
+// yiyanFallbackNotice is shown only when 易研 delivers a mention because the
+// recipient has not bound the Feishu bot mounted on their primary agent.
+// Gray italic keeps it visually separate from the message body.
+const yiyanFallbackNotice = "*<font color='grey'>提示：您尚未绑定本人主要智能体对应的飞书机器人，本条消息由易研代为发送。请尽快完成绑定。未完成绑定前，相关通知将持续经由易研发送，占用易研的发送通道资源。</font>*"
+
+func feishuInboxCard(ctx context.Context, queries *db.Queries, item map[string]any, worker lark.OrgDispatchWorker, yiyanFallback bool) (string, error) {
 	kind := mapString(item, "type")
 	title := feishuInboxLabel[kind]
 	if title == "" {
@@ -191,6 +205,9 @@ func feishuInboxCard(ctx context.Context, queries *db.Queries, item map[string]a
 	}
 	if body != "" {
 		lines = append(lines, truncateFeishuBody(body))
+	}
+	if yiyanFallback {
+		lines = append(lines, yiyanFallbackNotice)
 	}
 	text := strings.Join(lines, "\n")
 	if text == "" {
