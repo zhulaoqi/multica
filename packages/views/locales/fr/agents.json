@@ -819,7 +819,8 @@
       "add_failed_toast": "Échec de l'ajout du skill"
     },
     "integrations": {
-      "members_note": "Seuls les propriétaires et administrateurs de l'espace de travail peuvent gérer cette connexion. Vous pouvez voir les bots connectés dans Paramètres → Intégrations."
+      "members_note": "Seuls les propriétaires et administrateurs de l'espace de travail peuvent gérer cette connexion. Vous pouvez voir les bots connectés dans Paramètres → Intégrations.",
+      "organization_only": "Les intégrations de canal se configurent uniquement dans l'organisation « {{name}} ». Elles ne peuvent pas être modifiées dans un projet."
     },
     "activity": {
       "status": {

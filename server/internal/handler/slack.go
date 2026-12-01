@@ -108,6 +108,9 @@ func (h *Handler) RegisterSlackBYO(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if h.refuseAgentIntegrationOutsideOrganization(w, r, wsUUID) {
+		return
+	}
 	agentIDStr := strings.TrimSpace(r.URL.Query().Get("agent_id"))
 	if agentIDStr == "" {
 		writeError(w, http.StatusBadRequest, "agent_id is required")

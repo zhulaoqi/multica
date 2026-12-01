@@ -248,9 +248,9 @@ type Handler struct {
 	// Dependencies owns the task-DAG edges and their acceptance gate.
 	Dependencies *service.DependencyService
 	// Attention owns the agent -> human HITL request lifecycle.
-	Attention              *service.AttentionService
-	OrgDispatchService     *service.OrgDispatchService
-	AutopilotService       *service.AutopilotService
+	Attention          *service.AttentionService
+	OrgDispatchService *service.OrgDispatchService
+	AutopilotService   *service.AutopilotService
 	// Entitlements supplies workspace-scoped commercial gates. A nil provider
 	// preserves self-hosted behavior without extra reads.
 	Entitlements entitlement.Provider
@@ -662,6 +662,22 @@ func writeError(w http.ResponseWriter, status int, msg string) {
 // fallback for anything that has not been given a translation yet.
 func writeErrorCode(w http.ResponseWriter, status int, code, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg, "code": code})
+}
+
+// refuseAgentIntegrationOutsideOrganization blocks a new channel install
+// outside the organization workspace. The response is already written when
+// it returns true.
+func (h *Handler) refuseAgentIntegrationOutsideOrganization(w http.ResponseWriter, r *http.Request, workspaceID pgtype.UUID) bool {
+	ws, err := h.Queries.GetWorkspace(r.Context(), workspaceID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to load workspace")
+		return true
+	}
+	if ws.IsOrganization {
+		return false
+	}
+	writeErrorCode(w, http.StatusConflict, "agent_integration_organization_only", "agent integrations are configured in the organization workspace")
+	return true
 }
 
 // writeFeatureDisabled reports a deliberate deployment or feature gate as a

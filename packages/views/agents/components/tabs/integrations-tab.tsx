@@ -12,6 +12,7 @@ import {
 } from "@multica/core/dingtalk";
 import { wecomInstallationsOptions } from "@multica/core/wecom";
 import { telegramInstallationsOptions } from "@multica/core/telegram";
+import { useOrganizationContext } from "@multica/core/workspace/hooks";
 import { memberListOptions } from "@multica/core/workspace/queries";
 import { LarkAgentBindButton } from "../../../settings/components/lark-tab";
 import { LarkMark } from "../../../settings/components/lark-mark";
@@ -47,7 +48,17 @@ export function IntegrationsTab({ agent }: { agent: Agent }) {
   const { t } = useT("agents");
   const { t: ts } = useT("settings");
   const wsId = useWorkspaceId();
+  const { isProject, organization } = useOrganizationContext(wsId);
   const user = useAuthStore((s) => s.user);
+  if (isProject) {
+    return (
+      <p className="text-caption leading-relaxed text-muted-foreground">
+        {t(($) => $.tab_body.integrations.organization_only, {
+          name: organization?.name ?? "",
+        })}
+      </p>
+    );
+  }
 
   // Both queries are already issued by LarkAgentBindButton (and keyed per
   // workspace), so re-reading them here is free — TanStack dedupes by key.

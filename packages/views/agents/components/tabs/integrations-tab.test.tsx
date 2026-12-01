@@ -112,8 +112,17 @@ vi.mock("@multica/core/dingtalk", () => ({
   },
 }));
 
+const organizationRef = vi.hoisted(() => ({
+  current: {
+    isOrganization: true,
+    isProject: false,
+    organization: { id: "ws-org", name: "Yidian" } as { id: string; name: string } | null,
+  },
+}));
+
 vi.mock("@multica/core/workspace/hooks", () => ({
   useActorName: () => ({ getAgentName: (id: string) => `Agent ${id}` }),
+  useOrganizationContext: () => organizationRef.current,
 }));
 
 vi.mock("../../../common/actor-avatar", () => ({
@@ -215,6 +224,11 @@ function renderTab(children: ReactNode) {
 
 function resetFixtures() {
   vi.clearAllMocks();
+  organizationRef.current = {
+    isOrganization: true,
+    isProject: false,
+    organization: { id: "ws-org", name: "Yidian" },
+  };
   membersRef.current = [{ user_id: "user-1", role: "owner" }];
   installationsRef.current = {
     installations: [],
@@ -231,6 +245,19 @@ function resetFixtures() {
 
 describe("IntegrationsTab", () => {
   beforeEach(resetFixtures);
+
+  it("blocks channel setup in a project and names the organization", () => {
+    organizationRef.current = {
+      isOrganization: false,
+      isProject: true,
+      organization: { id: "ws-org", name: "Yidian" },
+    };
+    renderTab(<IntegrationsTab agent={agent} />);
+    expect(screen.getByText(/Yidian/)).toBeTruthy();
+    expect(screen.queryByTestId("lark-bind-button")).toBeNull();
+    expect(screen.queryByTestId("slack-bind-button")).toBeNull();
+    expect(screen.queryByTestId("dingtalk-agent-connect")).toBeNull();
+  });
 
   it.each([
     { role: "owner", ownsAgent: false, permissionMode: "private", canManage: true },
