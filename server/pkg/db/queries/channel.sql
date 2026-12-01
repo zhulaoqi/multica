@@ -73,6 +73,30 @@ ON CONFLICT (channel_type, (config ->> 'app_id')) DO UPDATE SET
 WHERE channel_installation.workspace_id = EXCLUDED.workspace_id
 RETURNING *;
 
+-- name: FindMentionBotBinding :one
+-- The mentioned member's open_id on the Feishu bot mounted on their primary
+-- agent. A project primary is often a projection, so the bot is the one on
+-- the source agent. Prefer the primary in the issue's workspace when they
+-- have one in several workspaces. The binding row is what makes the open_id
+-- usable; a 易研 login identity is a different app and is not read here.
+SELECT sqlc.embed(ci), b.channel_user_id
+FROM agent a
+JOIN channel_installation ci
+  ON ci.agent_id = COALESCE(a.source_agent_id, a.id)
+ AND ci.channel_type = 'feishu'
+ AND ci.status = 'active'
+JOIN channel_user_binding b
+  ON b.installation_id = ci.id
+ AND b.multica_user_id = a.owner_id
+ AND b.channel_type = 'feishu'
+ AND b.channel_user_id <> ''
+WHERE a.owner_id = @owner_id
+  AND a.kind = 'user'
+  AND a.archived_at IS NULL
+  AND a.is_primary
+ORDER BY (a.workspace_id = @workspace_id) DESC, b.bound_at DESC
+LIMIT 1;
+
 -- name: GetActiveFeishuInstallationForAgent :one
 -- The live Feishu bot mounted on one agent. A project twin is often a
 -- projection; callers pass the source agent when the bot lives on it.

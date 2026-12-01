@@ -1496,6 +1496,62 @@ func (q *Queries) FindLiveChannelBindingToken(ctx context.Context, arg FindLiveC
 	return i, err
 }
 
+const findMentionBotBinding = `-- name: FindMentionBotBinding :one
+SELECT ci.id, ci.workspace_id, ci.agent_id, ci.channel_type, ci.config, ci.status, ci.ws_lease_token, ci.ws_lease_expires_at, ci.installer_user_id, ci.installed_at, ci.created_at, ci.updated_at, b.channel_user_id
+FROM agent a
+JOIN channel_installation ci
+  ON ci.agent_id = COALESCE(a.source_agent_id, a.id)
+ AND ci.channel_type = 'feishu'
+ AND ci.status = 'active'
+JOIN channel_user_binding b
+  ON b.installation_id = ci.id
+ AND b.multica_user_id = a.owner_id
+ AND b.channel_type = 'feishu'
+ AND b.channel_user_id <> ''
+WHERE a.owner_id = $1
+  AND a.kind = 'user'
+  AND a.archived_at IS NULL
+  AND a.is_primary
+ORDER BY (a.workspace_id = $2) DESC, b.bound_at DESC
+LIMIT 1
+`
+
+type FindMentionBotBindingParams struct {
+	OwnerID     pgtype.UUID `json:"owner_id"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+}
+
+type FindMentionBotBindingRow struct {
+	ChannelInstallation ChannelInstallation `json:"channel_installation"`
+	ChannelUserID       string              `json:"channel_user_id"`
+}
+
+// The mentioned member's open_id on the Feishu bot mounted on their primary
+// agent. A project primary is often a projection, so the bot is the one on
+// the source agent. Prefer the primary in the issue's workspace when they
+// have one in several workspaces. The binding row is what makes the open_id
+// usable; a 易研 login identity is a different app and is not read here.
+func (q *Queries) FindMentionBotBinding(ctx context.Context, arg FindMentionBotBindingParams) (FindMentionBotBindingRow, error) {
+	row := q.db.QueryRow(ctx, findMentionBotBinding, arg.OwnerID, arg.WorkspaceID)
+	var i FindMentionBotBindingRow
+	err := row.Scan(
+		&i.ChannelInstallation.ID,
+		&i.ChannelInstallation.WorkspaceID,
+		&i.ChannelInstallation.AgentID,
+		&i.ChannelInstallation.ChannelType,
+		&i.ChannelInstallation.Config,
+		&i.ChannelInstallation.Status,
+		&i.ChannelInstallation.WsLeaseToken,
+		&i.ChannelInstallation.WsLeaseExpiresAt,
+		&i.ChannelInstallation.InstallerUserID,
+		&i.ChannelInstallation.InstalledAt,
+		&i.ChannelInstallation.CreatedAt,
+		&i.ChannelInstallation.UpdatedAt,
+		&i.ChannelUserID,
+	)
+	return i, err
+}
+
 const findReusableChannelUserBinding = `-- name: FindReusableChannelUserBinding :one
 SELECT b.id, b.workspace_id, b.multica_user_id, b.installation_id, b.channel_type, b.channel_user_id, b.config, b.bound_at FROM channel_user_binding b
 JOIN channel_installation ci ON ci.id = b.installation_id

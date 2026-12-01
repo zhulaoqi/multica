@@ -8,8 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgtype"
-
 	"github.com/multica-ai/multica/server/internal/events"
 	"github.com/multica-ai/multica/server/internal/handler"
 	"github.com/multica-ai/multica/server/internal/integrations/lark"
@@ -411,18 +409,10 @@ func truncateFeishuBody(body string) string {
 	return strings.TrimSpace(string(runes[:feishuInboxBodyLimit])) + "\n\n…"
 }
 
-// mentionBotAgentID is the agent that owns the Feishu bot. A project primary
-// twin is often a projection; the bot is mounted on its source.
-func mentionBotAgentID(agent db.Agent) pgtype.UUID {
-	if agent.SourceAgentID.Valid {
-		return agent.SourceAgentID
-	}
-	return agent.ID
-}
-
-// resolveMentionBot sends a mention's text through the recipient's own bot
-// when that person has bound the bot mounted on their primary agent.
-// Otherwise the caller keeps the 易研 card.
+// resolveMentionBot sends a mention through the bot mounted on the recipient's
+// primary agent, using the open_id stored when that person bound the bot.
+// The primary may live in another workspace than the issue. A 易研 login
+// identity is not that open_id, so a miss keeps the 易研 card.
 func resolveMentionBot(ctx context.Context, queries *db.Queries, installations *lark.InstallationService, item map[string]any) (feishuInboxTarget, bool) {
 	if queries == nil || installations == nil {
 		return feishuInboxTarget{}, false
@@ -438,25 +428,14 @@ func resolveMentionBot(ctx context.Context, queries *db.Queries, installations *
 	if err != nil || wsErr != nil || !recipientID.Valid || !workspaceID.Valid {
 		return feishuInboxTarget{}, false
 	}
-	agent, err := queries.GetPrimaryAgentForOwner(ctx, db.GetPrimaryAgentForOwnerParams{
-		WorkspaceID: workspaceID,
+	row, err := queries.FindMentionBotBinding(ctx, db.FindMentionBotBindingParams{
 		OwnerID:     recipientID,
+		WorkspaceID: workspaceID,
 	})
-	if err != nil {
+	if err != nil || row.ChannelUserID == "" {
 		return feishuInboxTarget{}, false
 	}
-	instRow, err := queries.GetActiveFeishuInstallationForAgent(ctx, mentionBotAgentID(agent))
-	if err != nil {
-		return feishuInboxTarget{}, false
-	}
-	binding, err := queries.GetChannelUserBindingForMemberOnInstallation(ctx, db.GetChannelUserBindingForMemberOnInstallationParams{
-		InstallationID: instRow.ID,
-		MulticaUserID:  recipientID,
-	})
-	if err != nil || binding.ChannelUserID == "" {
-		return feishuInboxTarget{}, false
-	}
-	decoded, err := lark.DecodeInstallation(instRow)
+	decoded, err := lark.DecodeInstallation(row.ChannelInstallation)
 	if err != nil {
 		return feishuInboxTarget{}, false
 	}
@@ -464,7 +443,7 @@ func resolveMentionBot(ctx context.Context, queries *db.Queries, installations *
 	if err != nil {
 		return feishuInboxTarget{}, false
 	}
-	return feishuInboxTarget{creds: creds, openID: binding.ChannelUserID}, true
+	return feishuInboxTarget{creds: creds, openID: row.ChannelUserID}, true
 }
 
 func inboxMapBody(item map[string]any) string {

@@ -6,22 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/integrations/lark"
 	"github.com/multica-ai/multica/server/internal/service"
-	db "github.com/multica-ai/multica/server/pkg/db/generated"
 )
-
-func TestMentionBotAgentIDFollowsTheSource(t *testing.T) {
-	own := pgtype.UUID{Bytes: [16]byte{1}, Valid: true}
-	source := pgtype.UUID{Bytes: [16]byte{2}, Valid: true}
-	if got := mentionBotAgentID(db.Agent{ID: own}); got != own {
-		t.Fatalf("own bot = %v, want the agent itself", got)
-	}
-	if got := mentionBotAgentID(db.Agent{ID: own, SourceAgentID: source}); got != source {
-		t.Fatalf("projection bot = %v, want the source agent", got)
-	}
-}
 
 func TestTruncateFeishuBodyKeepsAShortDigest(t *testing.T) {
 	if got := truncateFeishuBody("今天的摘要"); got != "今天的摘要" {
