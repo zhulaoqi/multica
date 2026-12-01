@@ -20,6 +20,9 @@ const (
 	orgBotAwaitTarget    = "target"
 	orgBotAwaitProject   = "pick_project"
 	orgBotAwaitAmbiguous = "ambiguous"
+	// orgBotAwaitPinned means the person just chose a target and the next
+	// sentence goes there. Any later sentence is routed again.
+	orgBotAwaitPinned = "pinned"
 
 	orgBotCardActionType  = "card_action"
 	orgBotMenuActionType  = "bot_menu"
@@ -62,8 +65,10 @@ func (c OrgBotCandidate) display() string {
 	}
 }
 
-// OrgBotChatContext is the target remembered for one person in one chat.
-// Later messages use it until they pick again.
+// OrgBotChatContext is the target for one person in one chat. A target left
+// over from an earlier dispatch does not capture later sentences. Only a
+// choice just made (Awaiting pinned) takes the next sentence; after that,
+// sentences are routed again.
 type OrgBotChatContext struct {
 	Kind                string
 	UnitID              pgtype.UUID

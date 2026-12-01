@@ -139,6 +139,12 @@ func (b *OrgBot) applyFreeText(ctx context.Context, msg InboundMessage, userID p
 			return b.chooseProject(ctx, msg, userID, org, state, project)
 		}
 		return "没有这个项目。回复列表里的名称，或回复「取消」。", DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
+	case orgBotAwaitPinned:
+		if state.hasConcreteTarget() {
+			return b.dispatchPinnedOnce(ctx, msg, userID, org, text, state)
+		}
+		state.Awaiting = ""
+		return b.routeAndDispatch(ctx, msg, userID, org, text, state)
 	default:
 		if asksForTargetList(text) || (msg.ChatType == ChatTypeGroup && !state.hasConcreteTarget() && asksToSwitchTarget(text)) {
 			return b.offerTargets(ctx, msg, userID, org, state, false)
@@ -146,15 +152,39 @@ func (b *OrgBot) applyFreeText(ctx context.Context, msg InboundMessage, userID p
 		if state.Awaiting == orgBotAwaitTarget {
 			state.Awaiting = ""
 		}
-		// Nothing is pinned, so the sentence is routed the way the workbench
-		// composer routes it: a named project or department, then the decision
-		// model and the chat model. An explicit menu or card choice still pins
-		// a target, and later sentences keep using that choice.
-		if !state.hasConcreteTarget() {
-			return b.routeAndDispatch(ctx, msg, userID, org, text, state)
-		}
-		return b.dispatchUsingState(ctx, msg, userID, org, text, state)
+		// A target remembered from an earlier dispatch does not apply. The
+		// sentence is routed unless the person just picked a target for it.
+		return b.routeAndDispatch(ctx, msg, userID, org, text, state)
 	}
+}
+
+// holdExplicitChoice keeps a target the person just picked for the next
+// sentence only.
+func (b *OrgBot) holdExplicitChoice(ctx context.Context, msg InboundMessage, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
+	state.Awaiting = orgBotAwaitPinned
+	state.PendingText = ""
+	state.Candidates = nil
+	return b.presentSelected(ctx, msg, state), DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
+}
+
+// dispatchChoiceOnce delivers a sentence that was waiting on the choice just
+// made, then drops the target so a later sentence is routed.
+func (b *OrgBot) dispatchChoiceOnce(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, text, mode string, intended, base OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
+	reply, result, next, err := b.runDispatch(ctx, msg, userID, org, text, mode, intended, base)
+	if err != nil || result.Outcome != OutcomeDispatchCreated {
+		return reply, result, next, err
+	}
+	return reply, result, forgetRoutedTarget(next), nil
+}
+
+// dispatchPinnedOnce sends this sentence to the target just chosen, then
+// drops that target so the following sentence is routed.
+func (b *OrgBot) dispatchPinnedOnce(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, text string, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
+	reply, result, next, err := b.dispatchUsingState(ctx, msg, userID, org, text, state)
+	if err != nil || result.Outcome != OutcomeDispatchCreated {
+		return reply, result, next, err
+	}
+	return reply, result, forgetRoutedTarget(next), nil
 }
 
 func (b *OrgBot) menuReply(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
@@ -169,12 +199,9 @@ func (b *OrgBot) choosePersonal(ctx context.Context, msg InboundMessage, userID 
 	intended := clearWorkbenchTarget(state)
 	intended.Kind = orgBotTargetPersonal
 	if text := strings.TrimSpace(state.PendingText); text != "" {
-		return b.runDispatch(ctx, msg, userID, org, text, "personal", intended, state)
+		return b.dispatchChoiceOnce(ctx, msg, userID, org, text, "personal", intended, state)
 	}
-	intended.Awaiting = ""
-	intended.PendingText = ""
-	intended.Candidates = nil
-	return b.presentSelected(ctx, msg, intended), DispatchResult{Outcome: OutcomeDispatchUsage}, intended, nil
+	return b.holdExplicitChoice(ctx, msg, intended)
 }
 
 func (b *OrgBot) listProjects(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
@@ -277,12 +304,9 @@ func (b *OrgBot) chooseProject(ctx context.Context, msg InboundMessage, userID p
 	intended.ProjectName = project.Name
 	intended.UnitPath = project.Path
 	if text := strings.TrimSpace(state.PendingText); text != "" {
-		return b.runDispatch(ctx, msg, userID, org, text, "project", intended, state)
+		return b.dispatchChoiceOnce(ctx, msg, userID, org, text, "project", intended, state)
 	}
-	intended.Awaiting = ""
-	intended.PendingText = ""
-	intended.Candidates = nil
-	return b.presentSelected(ctx, msg, intended), DispatchResult{Outcome: OutcomeDispatchUsage}, intended, nil
+	return b.holdExplicitChoice(ctx, msg, intended)
 }
 
 func (b *OrgBot) finishPin(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, state OrgBotChatContext, match service.UnitMatch) (string, DispatchResult, OrgBotChatContext, error) {
@@ -291,12 +315,9 @@ func (b *OrgBot) finishPin(ctx context.Context, msg InboundMessage, userID pgtyp
 	intended.UnitID = match.Unit.ID
 	intended.UnitPath = match.Path
 	if text := strings.TrimSpace(state.PendingText); text != "" {
-		return b.runDispatch(ctx, msg, userID, org, text, "unit", intended, state)
+		return b.dispatchChoiceOnce(ctx, msg, userID, org, text, "unit", intended, state)
 	}
-	intended.Awaiting = ""
-	intended.PendingText = ""
-	intended.Candidates = nil
-	return b.presentSelected(ctx, msg, intended), DispatchResult{Outcome: OutcomeDispatchUsage}, intended, nil
+	return b.holdExplicitChoice(ctx, msg, intended)
 }
 
 func (b *OrgBot) dispatchUsingState(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, text string, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
@@ -424,6 +445,8 @@ func (b *OrgBot) runDispatch(ctx context.Context, msg InboundMessage, userID pgt
 		return dispatchLeaderUnavailableCopy, DispatchResult{Outcome: OutcomeDispatchLeaderUnavailable}, base, nil
 	case errors.Is(err, service.ErrDispatchLeaderOffline):
 		return dispatchLeaderOfflineCopy, DispatchResult{Outcome: OutcomeDispatchLeaderOffline}, base, nil
+	case errors.Is(err, service.ErrProjectAgentOffline):
+		return b.askForAnotherProject(ctx, msg, userID, org, text, base)
 	case err != nil:
 		return "", DispatchResult{}, base, fmt.Errorf("dispatch workbench message: %w", err)
 	}
@@ -453,6 +476,17 @@ func (b *OrgBot) runDispatch(ctx context.Context, msg InboundMessage, userID pgt
 		IssueTitle:         result.Issue.Title,
 		DispatchUnitName:   result.Unit.Name,
 	}, next, nil
+}
+
+// askForAnotherProject tells the person the chosen project cannot run the work
+// and keeps their sentence until they name a project that can.
+func (b *OrgBot) askForAnotherProject(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, text string, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
+	state.PendingText = text
+	reply, _, state, err := b.listProjects(ctx, msg, userID, org, state)
+	if err != nil || reply == "" {
+		return orgBotProjectOfflineCopy, DispatchResult{Outcome: OutcomeDispatchNoAgents}, state, err
+	}
+	return orgBotProjectOfflineCopy + "\n" + reply, DispatchResult{Outcome: OutcomeDispatchNoAgents}, state, nil
 }
 
 func (b *OrgBot) offerTargets(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, state OrgBotChatContext, keepPending bool) (string, DispatchResult, OrgBotChatContext, error) {

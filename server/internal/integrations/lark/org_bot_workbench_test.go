@@ -80,8 +80,8 @@ func TestOrgBot_RememberedDepartmentUsedOnNextMessage(t *testing.T) {
 	if _, err := h.bot.Handle(context.Background(), p2pText("m2", "再看一眼退款")); err != nil {
 		t.Fatalf("second: %v", err)
 	}
-	if router.calls != 0 {
-		t.Fatalf("route calls = %d, want 0", router.calls)
+	if router.calls != 2 {
+		t.Fatalf("route calls = %d, want 2", router.calls)
 	}
 	if len(dispatcher.calls) != 2 {
 		t.Fatalf("dispatch calls = %d", len(dispatcher.calls))
@@ -244,7 +244,7 @@ func TestOrgBot_GroupSwitchesOnlyWhenTheKindIsNamed(t *testing.T) {
 	if _, err := h.bot.Handle(context.Background(), work); err != nil {
 		t.Fatalf("work: %v", err)
 	}
-	if len(dispatcher.calls) != 1 || dispatcher.calls[0].ProjectID != testUUID(0x31) || dispatcher.calls[0].Description != "在aihub里面看下qwen4接了没" {
+	if len(dispatcher.calls) != 1 || dispatcher.calls[0].UnitID != testUUID(0x21) || dispatcher.calls[0].Description != "在aihub里面看下qwen4接了没" {
 		t.Fatalf("dispatch = %+v", dispatcher.calls)
 	}
 	if len(h.client.sent) == 0 || strings.Contains(h.client.sent[0].CardJSON, "切换") {
@@ -259,8 +259,8 @@ func TestOrgBot_GroupSwitchesOnlyWhenTheKindIsNamed(t *testing.T) {
 	if _, err := h.bot.Handle(context.Background(), vague); err != nil {
 		t.Fatalf("vague: %v", err)
 	}
-	if len(dispatcher.calls) != 2 || dispatcher.calls[1].ProjectID != testUUID(0x31) || dispatcher.calls[1].Description != "切换" {
-		t.Fatalf("vague switch = %+v", dispatcher.calls)
+	if len(dispatcher.calls) != 1 {
+		t.Fatalf("vague switch dispatched: %+v", dispatcher.calls)
 	}
 
 	for i, phrase := range []string{"换项目", "换部门", "我想换小队"} {
@@ -270,7 +270,7 @@ func TestOrgBot_GroupSwitchesOnlyWhenTheKindIsNamed(t *testing.T) {
 			t.Fatalf("%s: %v", phrase, err)
 		}
 	}
-	if len(dispatcher.calls) != 2 {
+	if len(dispatcher.calls) != 1 {
 		t.Fatalf("named switches created tasks: %+v", dispatcher.calls)
 	}
 	pickers := 0
@@ -279,7 +279,7 @@ func TestOrgBot_GroupSwitchesOnlyWhenTheKindIsNamed(t *testing.T) {
 			pickers++
 		}
 	}
-	if pickers != 3 {
+	if pickers != 4 {
 		t.Fatalf("pickers = %d", pickers)
 	}
 
@@ -290,7 +290,7 @@ func TestOrgBot_GroupSwitchesOnlyWhenTheKindIsNamed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("button: %v", err)
 	}
-	if res.Outcome != OutcomeDispatchUsage || len(dispatcher.calls) != 2 {
+	if res.Outcome != OutcomeDispatchUsage || len(dispatcher.calls) != 1 {
 		t.Fatalf("button switched: outcome %q calls %d", res.Outcome, len(dispatcher.calls))
 	}
 	if len(h.client.textSent) == 0 || !strings.Contains(h.client.textSent[len(h.client.textSent)-1].Text, "换项目") {
@@ -312,7 +312,7 @@ func TestOrgBot_SwitchTargetFromTheDispatchedCard(t *testing.T) {
 	if _, err := h.bot.Handle(context.Background(), p2pText("m1", "在aihub里面看下qwen4接了没")); err != nil {
 		t.Fatalf("work: %v", err)
 	}
-	if len(dispatcher.calls) != 1 || dispatcher.calls[0].ProjectID != testUUID(0x31) || dispatcher.calls[0].Description != "在aihub里面看下qwen4接了没" {
+	if len(dispatcher.calls) != 1 || dispatcher.calls[0].UnitID != testUUID(0x21) || dispatcher.calls[0].ProjectID.Valid || dispatcher.calls[0].Description != "在aihub里面看下qwen4接了没" {
 		t.Fatalf("dispatch = %+v", dispatcher.calls)
 	}
 	click := p2pText("c1", "target:menu")
@@ -715,6 +715,41 @@ func menuNames(items []BotMenuItem) map[string]bool {
 	}
 	walk(items)
 	return names
+}
+
+func TestOrgBot_ProjectWithoutOnlineAgentAsksToNameOne(t *testing.T) {
+	projectID := testUUID(0x31)
+	dispatcher := &orgBotDispatcherFake{dispatchErr: service.ErrProjectAgentOffline}
+	h := newOrgBotHarness(t, boundIdentity(), testOrganization(), dispatcher)
+	h.bot.cfg.Router = &orgBotRouterFake{result: service.RouteResult{
+		Path: "企业技术中心/研发部/开发二组",
+		Unit: db.ListOrgUnitsRow{ID: testUUID(0x21), Name: "开发二组"},
+		Project: &service.RouteProject{
+			ID: projectID, Name: "A项目", Slug: "a",
+		},
+	}}
+	h.bot.cfg.Projects = orgBotProjectsFake{projects: []service.RequestableProject{
+		{ID: projectID, Name: "A项目"},
+		{ID: testUUID(0x32), Name: "AIHUB", Path: "企业技术中心/研发部/开发二组"},
+	}}
+	h.bot.cfg.Context = &memOrgBotContext{}
+
+	res, err := h.bot.Handle(context.Background(), p2pText("m1", "帮我写个雪花算法，交给A项目"))
+	if err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+	if res.Outcome != OutcomeDispatchNoAgents || len(dispatcher.calls) != 1 {
+		t.Fatalf("outcome = %q calls = %d", res.Outcome, len(dispatcher.calls))
+	}
+	text := h.client.textSent[0].Text
+	for _, want := range []string{orgBotProjectOfflineCopy, "AIHUB", "A项目"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("reply missing %q: %q", want, text)
+		}
+	}
+	if h.bot.cfg.Context.(*memOrgBotContext).state.PendingText != "帮我写个雪花算法，交给A项目" {
+		t.Fatalf("pending = %q", h.bot.cfg.Context.(*memOrgBotContext).state.PendingText)
+	}
 }
 
 func TestOrgBot_UnroutableOffersChoices(t *testing.T) {

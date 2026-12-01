@@ -89,7 +89,11 @@ func applyMenuPin(state, pin OrgBotChatContext) OrgBotChatContext {
 	state.UnitPath = pin.UnitPath
 	state.ProjectID = pin.ProjectID
 	state.ProjectName = pin.ProjectName
-	state.Awaiting = ""
+	if pin.Awaiting == orgBotAwaitPinned {
+		state.Awaiting = orgBotAwaitPinned
+	} else {
+		state.Awaiting = ""
+	}
 	state.PendingText = ""
 	state.Candidates = nil
 	return state
