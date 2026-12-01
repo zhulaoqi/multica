@@ -108,7 +108,7 @@ func (b *OrgBot) applyMenuKey(ctx context.Context, msg InboundMessage, userID pg
 		if kind == orgBotTargetProject {
 			return b.listProjects(ctx, msg, userID, org, state)
 		}
-		return b.offerTargets(ctx, msg, userID, org, state, strings.TrimSpace(state.PendingText) != "")
+		return b.offerTargets(ctx, msg, userID, org, state)
 	}
 	var (
 		reply  string

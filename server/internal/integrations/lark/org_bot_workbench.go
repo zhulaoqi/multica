@@ -129,16 +129,10 @@ func (b *OrgBot) applyChoice(ctx context.Context, msg InboundMessage, userID pgt
 
 func (b *OrgBot) applyFreeText(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, text string, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
 	switch state.Awaiting {
-	case orgBotAwaitAmbiguous:
-		if candidate, ok := matchCandidate(text, state.Candidates); ok {
-			return b.applyMatchedCandidate(ctx, msg, userID, org, state, candidate)
-		}
-		return b.repeatCandidates(ctx, msg, state), DispatchResult{Outcome: OutcomeDispatchAmbiguous}, state, nil
-	case orgBotAwaitProject:
-		if project, ok := b.findProject(ctx, org.ID, userID, text); ok {
-			return b.chooseProject(ctx, msg, userID, org, state, project)
-		}
-		return "没有这个项目。回复列表里的名称，或回复「取消」。", DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
+	case orgBotAwaitAmbiguous, orgBotAwaitProject:
+		// A numbered list is not a conversation. Any sentence, including "2",
+		// is routed. A tap is the only manual selection.
+		return b.routeFreshSentence(ctx, msg, userID, org, text, state)
 	case orgBotAwaitPinned:
 		if state.hasConcreteTarget() {
 			return b.dispatchPinnedOnce(ctx, msg, userID, org, text, state)
@@ -147,7 +141,7 @@ func (b *OrgBot) applyFreeText(ctx context.Context, msg InboundMessage, userID p
 		return b.routeAndDispatch(ctx, msg, userID, org, text, state)
 	default:
 		if asksForTargetList(text) || (msg.ChatType == ChatTypeGroup && !state.hasConcreteTarget() && asksToSwitchTarget(text)) {
-			return b.offerTargets(ctx, msg, userID, org, state, false)
+			return b.offerTargets(ctx, msg, userID, org, state)
 		}
 		if state.Awaiting == orgBotAwaitTarget {
 			state.Awaiting = ""
@@ -156,6 +150,15 @@ func (b *OrgBot) applyFreeText(ctx context.Context, msg InboundMessage, userID p
 		// sentence is routed unless the person just picked a target for it.
 		return b.routeAndDispatch(ctx, msg, userID, org, text, state)
 	}
+}
+
+// routeFreshSentence drops an unfinished choice and routes this sentence.
+// The person does not have to know to send 取消 first.
+func (b *OrgBot) routeFreshSentence(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, text string, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
+	state.Awaiting = ""
+	state.PendingText = ""
+	state.Candidates = nil
+	return b.routeAndDispatch(ctx, msg, userID, org, text, state)
 }
 
 // holdExplicitChoice keeps a target the person just picked for the next
@@ -188,11 +191,11 @@ func (b *OrgBot) dispatchPinnedOnce(ctx context.Context, msg InboundMessage, use
 }
 
 func (b *OrgBot) menuReply(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
-	return b.offerTargets(ctx, msg, userID, org, state, false)
+	return b.offerTargets(ctx, msg, userID, org, state)
 }
 
 func (b *OrgBot) chooseDepartmentAuto(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
-	return b.offerTargets(ctx, msg, userID, org, state, strings.TrimSpace(state.PendingText) != "")
+	return b.offerTargets(ctx, msg, userID, org, state)
 }
 
 func (b *OrgBot) choosePersonal(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
@@ -205,7 +208,9 @@ func (b *OrgBot) choosePersonal(ctx context.Context, msg InboundMessage, userID 
 }
 
 func (b *OrgBot) listProjects(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
-	state.Awaiting = orgBotAwaitProject
+	state.Awaiting = ""
+	state.PendingText = ""
+	state.Candidates = nil
 	projects := b.requestableProjects(ctx, org.ID, userID)
 	if len(projects) > orgBotProjectListLimit {
 		projects = projects[:orgBotProjectListLimit]
@@ -219,19 +224,10 @@ func (b *OrgBot) listProjects(ctx context.Context, msg InboundMessage, userID pg
 		buttons = append(buttons, orgBotCardButton{Label: project.Name, Action: "project:" + id})
 	}
 	b.sendChoiceCard(ctx, msg, orgBotProjectCard(buttons))
-	if len(projects) == 0 {
-		return "你现在没有可以交办的项目。回复「部门」或「我的小队」。", DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
+	if len(buttons) == 0 {
+		return "你现在没有可以交办的项目。请在输入框上方选择部门或我的小队。", DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
 	}
-	var body strings.Builder
-	body.WriteString("回复名称。")
-	for _, project := range projects {
-		if project.Path != "" {
-			fmt.Fprintf(&body, "\n%s（%s）", project.Name, project.Path)
-		} else {
-			fmt.Fprintf(&body, "\n%s", project.Name)
-		}
-	}
-	return body.String(), DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
+	return "请点选项目。", DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
 }
 
 func (b *OrgBot) pinByName(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, state OrgBotChatContext, name string) (string, DispatchResult, OrgBotChatContext, error) {
@@ -253,11 +249,10 @@ func (b *OrgBot) pinByName(ctx context.Context, msg InboundMessage, userID pgtyp
 	case 0:
 		return "没有这个部门。回复完整路径，或回复「换目标」。", DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
 	default:
-		state.Awaiting = orgBotAwaitAmbiguous
-		state.Candidates = orgBotCandidatesFromUnits(exact)
-		b.sendChoiceCard(ctx, msg, orgBotCandidateCard(state.Candidates))
-		return formatOrgBotCandidates("有多个部门叫这个名字，回复序号：", state.Candidates),
-			DispatchResult{Outcome: OutcomeDispatchAmbiguous}, state, nil
+		state.Awaiting = ""
+		state.PendingText = ""
+		state.Candidates = nil
+		return orgBotMissCopy, DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
 	}
 }
 
@@ -339,20 +334,11 @@ func (b *OrgBot) dispatchUsingState(ctx context.Context, msg InboundMessage, use
 func (b *OrgBot) routeAndDispatch(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, text string, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
 	route, err := b.cfg.Router.Route(ctx, org.ID, userID, text, pgtype.UUID{})
 	switch {
-	case errors.Is(err, service.ErrDispatchAmbiguous):
-		state.Awaiting = orgBotAwaitAmbiguous
-		state.PendingText = text
-		state.Candidates = orgBotCandidatesFromRoute(route.Candidates)
-		b.sendChoiceCard(ctx, msg, orgBotCandidateCard(state.Candidates))
-		return formatOrgBotCandidates(orgBotP2PAmbiguousCopy, state.Candidates),
-			DispatchResult{Outcome: OutcomeDispatchAmbiguous}, state, nil
-	case errors.Is(err, service.ErrDispatchUnroutable):
-		state.PendingText = text
-		reply, result, state, err := b.offerTargets(ctx, msg, userID, org, state, true)
-		if err != nil || reply == "" {
-			return reply, result, state, err
-		}
-		return orgBotUnroutableCopy + "\n" + reply, result, state, nil
+	case errors.Is(err, service.ErrDispatchAmbiguous), errors.Is(err, service.ErrDispatchUnroutable):
+		state.Awaiting = ""
+		state.PendingText = ""
+		state.Candidates = nil
+		return orgBotMissCopy, DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
 	case errors.Is(err, service.ErrDispatchTextTooLong):
 		return orgBotP2PTooLongCopy, DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
 	case errors.Is(err, service.ErrDispatchTextRequired):
@@ -481,31 +467,22 @@ func (b *OrgBot) runDispatch(ctx context.Context, msg InboundMessage, userID pgt
 // askForAnotherProject tells the person the chosen project cannot run the work
 // and keeps their sentence until they name a project that can.
 func (b *OrgBot) askForAnotherProject(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, text string, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
-	state.PendingText = text
-	reply, _, state, err := b.listProjects(ctx, msg, userID, org, state)
-	if err != nil || reply == "" {
-		return orgBotProjectOfflineCopy, DispatchResult{Outcome: OutcomeDispatchNoAgents}, state, err
-	}
-	return orgBotProjectOfflineCopy + "\n" + reply, DispatchResult{Outcome: OutcomeDispatchNoAgents}, state, nil
+	state.Awaiting = ""
+	state.PendingText = ""
+	state.Candidates = nil
+	return orgBotProjectOfflineCopy, DispatchResult{Outcome: OutcomeDispatchNoAgents}, state, nil
 }
 
-func (b *OrgBot) offerTargets(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, state OrgBotChatContext, keepPending bool) (string, DispatchResult, OrgBotChatContext, error) {
-	pending := ""
-	if keepPending {
-		pending = strings.TrimSpace(state.PendingText)
+func (b *OrgBot) offerTargets(ctx context.Context, msg InboundMessage, userID pgtype.UUID, org db.Workspace, state OrgBotChatContext) (string, DispatchResult, OrgBotChatContext, error) {
+	state.Awaiting = ""
+	state.PendingText = ""
+	state.Candidates = nil
+	choices := b.targetChoices(ctx, org.ID, userID)
+	b.sendChoiceCard(ctx, msg, orgBotCandidateCard(choices))
+	if len(choices) == 0 {
+		return orgBotMissCopy, DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
 	}
-	state.Awaiting = orgBotAwaitAmbiguous
-	state.PendingText = pending
-	state.Candidates = b.targetChoices(ctx, org.ID, userID)
-	b.sendChoiceCard(ctx, msg, orgBotCandidateCard(state.Candidates))
-	if len(state.Candidates) == 0 {
-		return "现在没有可以点选的部门、小队或项目。", DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
-	}
-	intro := "回复序号。"
-	if label := state.label(); label != "" && state.Kind != "" {
-		intro = "当前发给 " + label + "。\n" + intro
-	}
-	return formatOrgBotCandidates(intro, state.Candidates), DispatchResult{Outcome: OutcomeDispatchAmbiguous}, state, nil
+	return "请点选下面的目标。", DispatchResult{Outcome: OutcomeDispatchUsage}, state, nil
 }
 
 func (b *OrgBot) targetChoices(ctx context.Context, wsUUID, userID pgtype.UUID) []OrgBotCandidate {

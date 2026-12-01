@@ -433,8 +433,7 @@ const (
 	orgBotLoginRequiredCopy  = "还没有找到你的易研账户。请先用飞书登录一次易研，再回来派活："
 	orgBotNoOrganizationCopy = "组织工作区还没有建立，暂时不能派活。请联系管理员。"
 	orgBotP2PHintCopy        = "直接把要做的事发给我，和在易研里发一样。例如：帮支付组看一下对账差异。回复「换目标」可以选择部门、我的小队或项目。"
-	orgBotUnroutableCopy     = "无法判断该交给哪个部门，请点名部门或补充说明。"
-	orgBotProjectOfflineCopy = "这个项目现在没有在线的智能体，没能派出去。请指定一个项目。"
-	orgBotP2PAmbiguousCopy   = "有多个部门可以接。回复序号或名称，你的原话会交给它。也可以回复「我的小队」或「项目」。"
+	orgBotMissCopy           = "无法命中工作区，没法派活。请在消息里说明指派对象，或在输入框上方手动选择。"
+	orgBotProjectOfflineCopy = "这个项目现在没有在线的智能体，没能派出去。请在消息里说明指派对象，或在输入框上方手动选择。"
 	orgBotP2PTooLongCopy     = "这条消息太长了，请缩短后再发。"
 )

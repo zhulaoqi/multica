@@ -291,15 +291,17 @@ func TestOrgBot_P2PAmbiguousDepartmentRepliesWithChoices(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Handle: %v", err)
 	}
-	if res.Outcome != OutcomeDispatchAmbiguous {
+	if res.Outcome != OutcomeDispatchUsage {
 		t.Fatalf("outcome = %q", res.Outcome)
 	}
 	if len(dispatcher.calls) != 0 {
 		t.Fatalf("dispatched %d times", len(dispatcher.calls))
 	}
-	text := h.client.textSent[0].Text
-	if !strings.Contains(text, "财务/支付组") || !strings.Contains(text, "财务/结算组") {
-		t.Fatalf("reply = %q", text)
+	if len(h.client.textSent) != 1 || h.client.textSent[0].Text != orgBotMissCopy {
+		t.Fatalf("reply = %+v", h.client.textSent)
+	}
+	if len(h.client.sent) != 0 {
+		t.Fatalf("ambiguous opened a picker: %+v", h.client.sent)
 	}
 }
 
