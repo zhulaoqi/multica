@@ -511,69 +511,38 @@
     }
 
     .stage { display: grid; justify-items: start; align-content: center; min-height: 148px; }
-    .stage-no, .stage-name { display: grid; overflow: hidden; }
-    .stage-no span, .stage-name span {
-      grid-area: 1 / 1;
-      opacity: 0;
-      white-space: nowrap;
-      transform: translateY(8px);
-    }
-    .stage-no { height: 68px; }
+    .stage-no, .stage-name { display: grid; }
+    .stage-no span, .stage-name span { grid-area: 1 / 1; white-space: nowrap; }
+    .stage-no { height: 72px; }
     .stage-no span {
       font-size: 64px;
       font-weight: 600;
       letter-spacing: -0.04em;
-      line-height: 68px;
+      line-height: 72px;
       color: var(--blue);
+      opacity: 0;
+      clip-path: circle(0% at 42% 58%);
     }
-    .stage-name { height: calc(var(--title3) * 1.35); margin-top: 6px; }
+    .stage-name { height: calc(var(--title3) * 1.35); margin-top: 8px; }
     .stage-name span {
       font-size: var(--title3);
       font-weight: 600;
       letter-spacing: -0.016em;
       line-height: 1.35;
       color: var(--ink);
+      clip-path: inset(0 100% 0 0);
     }
-    .stage-rail {
-      width: 120px;
-      height: 2px;
-      margin-top: 18px;
-      border-radius: 1px;
-      background: var(--hairline);
+    .stage.show .stage-no span { animation: stage-digit 10s linear infinite; animation-delay: calc(var(--i) * 2s); }
+    .stage.show .stage-name span { animation: stage-set 10s linear infinite; animation-delay: calc(var(--i) * 2s); }
+    @keyframes stage-digit {
+      0% { opacity: 1; clip-path: circle(0% at 42% 58%); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+      8%, 17% { opacity: 1; clip-path: circle(75% at 42% 58%); }
+      20%, 100% { opacity: 0; clip-path: circle(75% at 42% 58%); }
     }
-    .stage-rail span {
-      display: block;
-      height: 100%;
-      width: 20%;
-      border-radius: inherit;
-      background: var(--blue);
-    }
-    .stage.show .stage-no span,
-    .stage.show .stage-name span {
-      animation: stage-swap 10s linear infinite both;
-      animation-delay: calc(var(--i) * 2s);
-    }
-    .stage.show .stage-rail span { animation: stage-rail 10s linear infinite; }
-    @keyframes stage-swap {
-      0% {
-        opacity: 1;
-        transform: translateY(100%);
-        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      4%, 20% {
-        opacity: 1;
-        transform: translateY(0);
-        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      24% { opacity: 1; transform: translateY(-100%); }
-      25%, 100% { opacity: 0; transform: translateY(-100%); }
-    }
-    @keyframes stage-rail {
-      0%, 20% { width: 20%; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-      24%, 40% { width: 40%; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-      44%, 60% { width: 60%; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-      64%, 80% { width: 80%; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-      84%, 100% { width: 100%; }
+    @keyframes stage-set {
+      0% { clip-path: inset(0 100% 0 0); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+      8%, 17% { clip-path: inset(0 0 0 0); }
+      20%, 100% { clip-path: inset(0 100% 0 0); }
     }
     .settle li { opacity: 0; transform: translateY(8px); }
     .settle.show li {
@@ -787,10 +756,8 @@
       .clock .echo { animation: none; opacity: 0; }
       .draw li::after { transform: none; }
       .choice p { animation: none; transform: none; }
-      .stage-no span, .stage-name span, .stage-rail span { animation: none; transform: none; }
-      .stage-no span, .stage-name span { opacity: 0; }
+      .stage-no span, .stage-name span { animation: none; opacity: 0; clip-path: none; }
       .stage-no span:last-child, .stage-name span:last-child { opacity: 1; }
-      .stage-rail span { width: 100%; }
       .cover .lead.gather {
         animation: none;
         color: var(--secondary);
@@ -929,7 +896,6 @@
   <div class="stage showpiece" aria-hidden="true">
     <p class="stage-no"><span style="--i:0">1</span><span style="--i:1">2</span><span style="--i:2">3</span><span style="--i:3">4</span><span style="--i:4">5</span></p>
     <p class="stage-name"><span style="--i:0">团队入驻</span><span style="--i:1">你登录</span><span style="--i:2">写下这件事</span><span style="--i:3">交到团队</span><span style="--i:4">你看到结果</span></p>
-    <div class="stage-rail" aria-hidden="true"><span></span></div>
   </div>
   </div>
 </section>
@@ -1021,20 +987,26 @@
   <title id="arch-title">易研技术架构</title>
   <desc id="arch-desc">客户端和飞书接入易研服务，服务把协作数据写入 PostgreSQL，并把运行交给团队电脑上的守护进程，由本机编程工具执行。</desc>
   <defs>
-    <marker id="arch-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-      <polygon points="0 0, 8 3, 0 6" fill="#6e6e73"/>
+    <marker id="arch-client" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#C4A035"/>
     </marker>
-    <marker id="arch-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-      <polygon points="0 0, 8 3, 0 6" fill="#0071e3"/>
+    <marker id="arch-external" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#E07A3D"/>
+    </marker>
+    <marker id="arch-data" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#7B4EAB"/>
+    </marker>
+    <marker id="arch-local" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#3C8F4C"/>
     </marker>
   </defs>
-  <rect x="388" y="412" width="856" height="168" rx="8" fill="rgba(0,113,227,0.06)" stroke="rgba(0,113,227,0.40)" stroke-width="1" stroke-dasharray="4 4"/>
+  <rect x="388" y="412" width="856" height="168" rx="8" fill="rgba(60,143,76,0.08)" stroke="rgba(60,143,76,0.45)" stroke-width="1" stroke-dasharray="4 4"/>
   <g fill="none" stroke-width="1.2">
-    <path d="M 196,140 V 176 H 522 Q 530,176 530,184 V 216" stroke="#0071e3" marker-end="url(#arch-link)"/>
-    <path d="M 1084,140 V 176 H 758 Q 750,176 750,184 V 216" stroke="#0071e3" marker-end="url(#arch-link)"/>
-    <path d="M 520,332 V 376 H 194 Q 186,376 186,384 V 452" stroke="#6e6e73" marker-end="url(#arch-arrow)"/>
-    <path d="M 700,332 V 452" stroke="#6e6e73" marker-end="url(#arch-arrow)"/>
-    <path d="M 724,504 H 872" stroke="#6e6e73" marker-end="url(#arch-arrow)"/>
+    <path d="M 196,140 V 176 H 522 Q 530,176 530,184 V 216" stroke="#C4A035" marker-end="url(#arch-client)"/>
+    <path d="M 1084,140 V 176 H 758 Q 750,176 750,184 V 216" stroke="#E07A3D" marker-end="url(#arch-external)"/>
+    <path d="M 520,332 V 376 H 194 Q 186,376 186,384 V 452" stroke="#7B4EAB" marker-end="url(#arch-data)"/>
+    <path d="M 700,332 V 452" stroke="#3C8F4C" marker-end="url(#arch-local)"/>
+    <path d="M 724,504 H 872" stroke="#3C8F4C" marker-end="url(#arch-local)"/>
   </g>
   <rect x="326" y="168" width="56" height="16" rx="2" fill="#f5f5f7"/><text x="354" y="180" fill="#86868b" font-size="12" text-anchor="middle">HTTPS</text>
   <rect x="906" y="168" width="40" height="16" rx="2" fill="#f5f5f7"/><text x="926" y="180" fill="#86868b" font-size="12" text-anchor="middle">渠道</text>
@@ -1044,53 +1016,53 @@
   <rect x="404" y="424" width="72" height="16" rx="2" fill="#f5f5f7"/>
   <text x="440" y="436" fill="#86868b" font-size="12" text-anchor="middle">团队电脑</text>
   <g>
-    <rect x="36" y="40" width="320" height="100" rx="6" fill="#f5f5f7"/>
-    <rect x="36" y="40" width="320" height="100" rx="6" fill="rgba(0,0,0,0.04)" stroke="#86868b"/>
-    <rect x="48" y="54" width="40" height="20" rx="2" fill="transparent" stroke="#86868b" stroke-width="0.8"/>
-    <text x="68" y="68" fill="#86868b" font-size="12" text-anchor="middle">接入</text>
+    <rect x="36" y="40" width="320" height="100" rx="6" fill="#FFF4CC"/>
+    <rect x="36" y="40" width="320" height="100" rx="6" fill="#FFF4CC" stroke="#C4A035"/>
+    <rect x="48" y="54" width="40" height="20" rx="2" fill="transparent" stroke="#A4841F" stroke-width="0.8"/>
+    <text x="68" y="68" fill="#A4841F" font-size="12" text-anchor="middle">接入</text>
     <text x="196" y="92" fill="#1d1d1f" font-size="16" font-weight="600" text-anchor="middle">客户端</text>
     <text x="196" y="116" fill="#6e6e73" font-size="12" text-anchor="middle">Web · Desktop · iOS · CLI</text>
-    <rect x="924" y="40" width="320" height="100" rx="6" fill="#f5f5f7"/>
-    <rect x="924" y="40" width="320" height="100" rx="6" fill="rgba(0,0,0,0.03)" stroke="#d2d2d7"/>
-    <rect x="936" y="54" width="40" height="20" rx="2" fill="transparent" stroke="#86868b" stroke-width="0.8"/>
-    <text x="956" y="68" fill="#86868b" font-size="12" text-anchor="middle">外部</text>
+    <rect x="924" y="40" width="320" height="100" rx="6" fill="#FDE7D6"/>
+    <rect x="924" y="40" width="320" height="100" rx="6" fill="#FDE7D6" stroke="#E07A3D"/>
+    <rect x="936" y="54" width="40" height="20" rx="2" fill="transparent" stroke="#C45E22" stroke-width="0.8"/>
+    <text x="956" y="68" fill="#C45E22" font-size="12" text-anchor="middle">外部</text>
     <text x="1084" y="92" fill="#1d1d1f" font-size="16" font-weight="600" text-anchor="middle">飞书</text>
     <text x="1084" y="116" fill="#6e6e73" font-size="12" text-anchor="middle">登录与机器人</text>
-    <rect x="430" y="216" width="420" height="116" rx="6" fill="#f5f5f7"/>
-    <rect x="430" y="216" width="420" height="116" rx="6" fill="#e8f2fc" stroke="#0071e3" stroke-width="1.2"/>
-    <rect x="442" y="230" width="40" height="20" rx="2" fill="transparent" stroke="#0071e3" stroke-width="0.8"/>
-    <text x="462" y="244" fill="#0071e3" font-size="12" text-anchor="middle">服务</text>
+    <rect x="430" y="216" width="420" height="116" rx="6" fill="#D9EBFC"/>
+    <rect x="430" y="216" width="420" height="116" rx="6" fill="#D9EBFC" stroke="#2E75B6" stroke-width="1.2"/>
+    <rect x="442" y="230" width="40" height="20" rx="2" fill="transparent" stroke="#1F5C99" stroke-width="0.8"/>
+    <text x="462" y="244" fill="#1F5C99" font-size="12" text-anchor="middle">服务</text>
     <text x="640" y="276" fill="#1d1d1f" font-size="16" font-weight="600" text-anchor="middle">易研服务</text>
     <text x="640" y="302" fill="#6e6e73" font-size="12" text-anchor="middle">Go · 任务 · 调度 · 实时</text>
-    <rect x="36" y="452" width="300" height="104" rx="6" fill="#f5f5f7"/>
-    <rect x="36" y="452" width="300" height="104" rx="6" fill="rgba(0,0,0,0.04)" stroke="#6e6e73"/>
-    <rect x="48" y="466" width="40" height="20" rx="2" fill="transparent" stroke="#6e6e73" stroke-width="0.8"/>
-    <text x="68" y="480" fill="#86868b" font-size="12" text-anchor="middle">数据</text>
+    <rect x="36" y="452" width="300" height="104" rx="6" fill="#EDE4F8"/>
+    <rect x="36" y="452" width="300" height="104" rx="6" fill="#EDE4F8" stroke="#7B4EAB"/>
+    <rect x="48" y="466" width="40" height="20" rx="2" fill="transparent" stroke="#69409A" stroke-width="0.8"/>
+    <text x="68" y="480" fill="#69409A" font-size="12" text-anchor="middle">数据</text>
     <text x="186" y="508" fill="#1d1d1f" font-size="16" font-weight="600" text-anchor="middle">PostgreSQL</text>
     <text x="186" y="532" fill="#6e6e73" font-size="12" text-anchor="middle">协作数据</text>
-    <rect x="424" y="452" width="300" height="104" rx="6" fill="#f5f5f7"/>
-    <rect x="424" y="452" width="300" height="104" rx="6" fill="#ffffff" stroke="#d2d2d7"/>
-    <rect x="436" y="466" width="40" height="20" rx="2" fill="transparent" stroke="#86868b" stroke-width="0.8"/>
-    <text x="456" y="480" fill="#86868b" font-size="12" text-anchor="middle">执行</text>
+    <rect x="424" y="452" width="300" height="104" rx="6" fill="#E5F6E8"/>
+    <rect x="424" y="452" width="300" height="104" rx="6" fill="#E5F6E8" stroke="#3C8F4C"/>
+    <rect x="436" y="466" width="40" height="20" rx="2" fill="transparent" stroke="#2F7A3C" stroke-width="0.8"/>
+    <text x="456" y="480" fill="#2F7A3C" font-size="12" text-anchor="middle">执行</text>
     <text x="574" y="508" fill="#1d1d1f" font-size="16" font-weight="600" text-anchor="middle">守护进程</text>
     <text x="574" y="532" fill="#6e6e73" font-size="12" text-anchor="middle">领取运行并回传</text>
-    <rect x="872" y="452" width="340" height="104" rx="6" fill="#f5f5f7"/>
-    <rect x="872" y="452" width="340" height="104" rx="6" fill="#ffffff" stroke="#d2d2d7"/>
-    <rect x="884" y="466" width="40" height="20" rx="2" fill="transparent" stroke="#86868b" stroke-width="0.8"/>
-    <text x="904" y="480" fill="#86868b" font-size="12" text-anchor="middle">工具</text>
+    <rect x="872" y="452" width="340" height="104" rx="6" fill="#E5F6E8"/>
+    <rect x="872" y="452" width="340" height="104" rx="6" fill="#E5F6E8" stroke="#3C8F4C"/>
+    <rect x="884" y="466" width="40" height="20" rx="2" fill="transparent" stroke="#2F7A3C" stroke-width="0.8"/>
+    <text x="904" y="480" fill="#2F7A3C" font-size="12" text-anchor="middle">工具</text>
     <text x="1042" y="508" fill="#1d1d1f" font-size="16" font-weight="600" text-anchor="middle">编程工具</text>
     <text x="1042" y="532" fill="#6e6e73" font-size="12" text-anchor="middle">Claude · Codex · Cursor</text>
   </g>
   <line x1="36" y1="624" x2="1244" y2="624" stroke="rgba(0,0,0,0.10)" stroke-width="0.8"/>
-  <rect x="36" y="644" width="16" height="16" rx="2" fill="rgba(0,0,0,0.04)" stroke="#86868b"/>
+  <rect x="36" y="644" width="16" height="16" rx="2" fill="#FFF4CC" stroke="#C4A035"/>
   <text x="60" y="657" fill="#6e6e73" font-size="12">客户端</text>
-  <rect x="148" y="644" width="16" height="16" rx="2" fill="rgba(0,0,0,0.03)" stroke="#d2d2d7"/>
+  <rect x="148" y="644" width="16" height="16" rx="2" fill="#FDE7D6" stroke="#E07A3D"/>
   <text x="172" y="657" fill="#6e6e73" font-size="12">外部系统</text>
-  <rect x="280" y="644" width="16" height="16" rx="2" fill="#e8f2fc" stroke="#0071e3" stroke-width="1.2"/>
+  <rect x="280" y="644" width="16" height="16" rx="2" fill="#D9EBFC" stroke="#2E75B6" stroke-width="1.2"/>
   <text x="304" y="657" fill="#6e6e73" font-size="12">易研服务</text>
-  <rect x="412" y="644" width="16" height="16" rx="2" fill="rgba(0,0,0,0.04)" stroke="#6e6e73"/>
+  <rect x="412" y="644" width="16" height="16" rx="2" fill="#EDE4F8" stroke="#7B4EAB"/>
   <text x="436" y="657" fill="#6e6e73" font-size="12">数据</text>
-  <rect x="508" y="644" width="16" height="16" rx="2" fill="rgba(0,113,227,0.06)" stroke="rgba(0,113,227,0.40)" stroke-dasharray="4 4"/>
+  <rect x="508" y="644" width="16" height="16" rx="2" fill="#E5F6E8" stroke="#3C8F4C" stroke-dasharray="4 4"/>
   <text x="532" y="657" fill="#6e6e73" font-size="12">本机执行</text>
 </svg>
   </div>
