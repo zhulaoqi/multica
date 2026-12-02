@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>易研使用讲解</title>
+  <style>
+    :root {
+      --paper: #f5f5f7;
+      --ink: #1d1d1f;
+      --secondary: #6e6e73;
+      --tertiary: #86868b;
+      --blue: #0071e3;
+      --tint: #e8f2fc;
+      --line: rgba(60, 60, 67, 0.12);
+      --hairline: #d2d2d7;
+      --white: #fff;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", "Segoe UI", "Microsoft YaHei", sans-serif;
+      --large-title: 34px;
+      --title: 28px;
+      --title2: 22px;
+      --title3: 20px;
+      --headline: 17px;
+      --body: 17px;
+      --subhead: 15px;
+      --footnote: 13px;
+      --caption: 12px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--paper); color: var(--ink); }
+    html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+    body { font-family: var(--sans); counter-reset: deck; -webkit-font-smoothing: antialiased; }
+    ::selection { background: #d6e8fa; }
+    .slide {
+      counter-increment: deck;
+      height: 100vh;
+      max-height: 100vh;
+      overflow: hidden;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      padding: 64px 72px 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+    }
+    .slide::after {
+      content: counter(deck, decimal-leading-zero);
+      position: absolute; top: 26px; right: 32px;
+      font-size: var(--caption); font-weight: 400; color: var(--tertiary);
+    }
+    h1 { margin: 0; font-size: var(--large-title); line-height: 1.18; font-weight: 600; letter-spacing: -0.022em; max-width: 18em; }
+    .theme { margin: 0 0 8px; font-size: var(--headline); font-weight: 600; color: var(--blue); }
+    .lead { margin: 12px 0 0; font-size: var(--body); line-height: 1.47; color: var(--secondary); font-weight: 400; max-width: 40em; }
+    .points { margin: 28px 0 0; padding: 0; list-style: none; display: grid; gap: 16px; }
+    .points.two { grid-template-columns: 1fr 1fr; gap: 20px 40px; }
+    .points li { font-size: var(--title2); line-height: 1.27; font-weight: 600; letter-spacing: -0.016em; }
+    .points li span { display: block; margin-top: 4px; font-size: var(--subhead); font-weight: 400; letter-spacing: 0; color: var(--secondary); }
+    .cover { justify-content: center; }
+    .cover h1 {
+      font-size: 56px;
+      line-height: 1.07;
+      letter-spacing: -0.02em;
+      max-width: 8em;
+    }
+    .home-lockup {
+      display: flex;
+      align-items: center;
+      gap: 48px;
+    }
+    .cover .lead.gather {
+      margin-top: 96px;
+      font-size: var(--title3);
+      font-weight: 400;
+      max-width: 24em;
+      color: transparent;
+      background-image: linear-gradient(
+        100deg,
+        #6e6e73 0%,
+        #6e6e73 42%,
+        #1d1d1f 50%,
+        #6e6e73 58%,
+        #6e6e73 100%
+      );
+      background-size: 280% 100%;
+      background-position: 120% 50%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: wash 12s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+    @keyframes wash {
+      to { background-position: -20% 50%; }
+    }
+    .credit {
+      margin: 0;
+      padding-left: 40px;
+      border-left: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: none;
+    }
+    .credit span {
+      font-size: var(--footnote);
+      font-weight: 400;
+      color: var(--secondary);
+    }
+    .credit strong {
+      font-size: var(--title);
+      font-weight: 600;
+      letter-spacing: -0.016em;
+      color: var(--ink);
+    }
+    .close h1 { font-size: var(--large-title); max-width: 16em; }
+    .thanks { margin: 16px 0 0; font-size: var(--title2); color: var(--secondary); font-weight: 400; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: var(--body); }
+    th, td { text-align: left; padding: 12px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+    th { color: var(--tertiary); font-size: var(--caption); letter-spacing: 0; font-weight: 600; padding-top: 0; }
+    td:first-child { font-weight: 600; width: 34%; }
+    td + td { padding-left: 24px; font-weight: 400; color: var(--secondary); }
+    tbody tr:last-child td { border-bottom: 0; }
+    .qa { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+    .qa li { font-size: var(--headline); font-weight: 600; }
+    .qa li span { display: block; margin-top: 2px; font-size: var(--subhead); font-weight: 400; color: var(--secondary); }
+    .qa.live li { position: relative; padding-left: 12px; }
+    .qa.live li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.28em;
+      width: 2px;
+      height: 0.9em;
+      border-radius: 2px;
+      background: var(--blue);
+      opacity: 0;
+      transform: scaleY(0.35);
+      transform-origin: center;
+    }
+    .qa.live.show li::before {
+      animation: qmark 14s cubic-bezier(0.4, 0, 0.2, 1) both;
+      animation-delay: calc(var(--i) * 1.15s);
+    }
+    .qa.live.show li:last-child::before { animation-name: qmark-stay; }
+    @keyframes qmark {
+      0%, 100% { opacity: 0; transform: scaleY(0.35); }
+      8%, 16% { opacity: 1; transform: scaleY(1); }
+    }
+    @keyframes qmark-stay {
+      0% { opacity: 0; transform: scaleY(0.35); }
+      14%, 100% { opacity: 1; transform: scaleY(1); }
+    }
+    .docs { margin: 28px 0 0; font-size: var(--headline); }
+    .docs a { color: var(--blue); font-weight: 600; text-decoration: none; }
+    .qa-board { grid-template-columns: minmax(0, 1.15fr) 300px; align-items: center; }
+    .qa-board > * { min-width: 0; }
+    .think { display: flex; justify-content: center; align-items: center; }
+    .think svg { display: block; width: 100%; height: auto; }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(260px, 420px);
+      gap: 64px;
+      align-items: center;
+    }
+    .hero > * { min-width: 0; }
+    .hero svg {
+      display: block;
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: 52vh;
+      margin-left: auto;
+    }
+    .steps { margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+    .steps li { font-size: var(--headline); font-weight: 600; letter-spacing: -0.012em; }
+    .steps li b { color: var(--blue); font-weight: 600; margin-right: 8px; }
+    .steps li span { display: block; margin-top: 2px; font-size: var(--subhead); font-weight: 400; letter-spacing: 0; color: var(--secondary); }
+    .trail {
+      margin: 0;
+      padding: 4px 0 4px 28px;
+      list-style: none;
+      display: grid;
+      gap: 28px;
+      position: relative;
+    }
+    .trail::before, .trail::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 10px;
+      bottom: 10px;
+      width: 2px;
+      border-radius: 2px;
+      transform-origin: top;
+    }
+    .trail::before { background: var(--line); }
+    .trail::after { background: var(--blue); transform: scaleY(0); }
+    .trail.show::after {
+      animation: trail-grow 10s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+    .trail li {
+      position: relative;
+      color: var(--tertiary);
+      font-size: var(--title3);
+      font-weight: 600;
+      letter-spacing: -0.016em;
+      line-height: 1.3;
+    }
+    .trail li::before {
+      content: "";
+      position: absolute;
+      left: -26px;
+      top: 0.35em;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--hairline);
+    }
+    .trail.show li {
+      animation: toink 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      animation-delay: calc(0.2s + var(--i) * 2.2s);
+    }
+    .trail.show li::before {
+      animation: trail-dot 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      animation-delay: calc(0.2s + var(--i) * 2.2s);
+    }
+    @keyframes trail-grow { to { transform: scaleY(1); } }
+    @keyframes trail-dot { to { background: var(--blue); } }
+    table.roles td:first-child { width: 22%; }
+    .pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(240px, 320px);
+      gap: 64px;
+      align-items: center;
+    }
+    .pair .steps, .pair .points, .pair .qa { margin-top: 20px; }
+    .reel {
+      margin: 0;
+      padding: 4px 0 4px 22px;
+      list-style: none;
+      display: grid;
+      gap: 22px;
+      position: relative;
+    }
+    .reel::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 1px;
+      background: var(--line);
+    }
+    .reel li {
+      position: relative;
+      color: var(--tertiary);
+      font-size: var(--title3);
+      font-weight: 600;
+      letter-spacing: -0.016em;
+      line-height: 1.3;
+    }
+    .reel li::before {
+      content: "";
+      position: absolute;
+      left: -22px;
+      top: 4px;
+      width: 2px;
+      height: 16px;
+      border-radius: 2px;
+      background: var(--blue);
+      opacity: 0;
+      transform: scaleY(0.35);
+      transform-origin: center;
+    }
+    .reel.show li {
+      animation: focus 12s cubic-bezier(0.4, 0, 0.2, 1) both;
+      animation-delay: calc(0.35s + var(--i) * 2s);
+    }
+    .reel.show li::before {
+      animation: focus-bar 12s cubic-bezier(0.4, 0, 0.2, 1) both;
+      animation-delay: calc(0.35s + var(--i) * 2s);
+    }
+    .reel.show li:last-child { animation-name: focus-stay; }
+    .reel.show li:last-child::before { animation-name: focus-bar-stay; }
+    @keyframes focus {
+      0% { color: var(--tertiary); }
+      10% { color: var(--ink); }
+      22% { color: var(--ink); }
+      36%, 100% { color: var(--tertiary); }
+    }
+    @keyframes focus-stay {
+      0% { color: var(--tertiary); }
+      14%, 100% { color: var(--ink); }
+    }
+    @keyframes focus-bar {
+      0% { opacity: 0; transform: scaleY(0.35); }
+      10% { opacity: 1; transform: scaleY(1); }
+      22% { opacity: 1; transform: scaleY(1); }
+      36%, 100% { opacity: 0; transform: scaleY(0.35); }
+    }
+    @keyframes focus-bar-stay {
+      0% { opacity: 0; transform: scaleY(0.35); }
+      14%, 100% { opacity: 1; transform: scaleY(1); }
+    }
+
+    .draw li { position: relative; }
+    .draw li::after {
+      content: "";
+      display: block;
+      width: 64px;
+      height: 1px;
+      margin-top: 10px;
+      background: var(--blue);
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+    .draw.show li::after {
+      animation: grow 1.1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      animation-delay: calc(0.25s + var(--i) * 0.7s);
+    }
+    @keyframes grow { to { transform: scaleX(1); } }
+
+    .mark li {
+      background-image: linear-gradient(100deg, transparent 0 38%, rgba(0,113,227,0.16) 50%, transparent 62% 100%);
+      background-size: 280% 100%;
+      background-position: 120% 50%;
+      background-repeat: no-repeat;
+    }
+    .mark.show li {
+      animation: washbar 2.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      animation-delay: calc(var(--i) * 1.15s);
+    }
+    @keyframes washbar { to { background-position: -20% 50%; } }
+
+    .pair:has(.choice) {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 48px;
+    }
+    .pair .rowscan { margin-top: 16px; }
+    .rowscan { font-size: var(--body); }
+    .rowscan td:first-child { width: 42%; }
+    .rowscan.show tbody tr {
+      animation: rowband 12s cubic-bezier(0.4, 0, 0.2, 1) both;
+      animation-delay: calc(var(--i) * 2s);
+    }
+    .rowscan.show tbody tr:last-child { animation-name: rowband-stay; }
+    @keyframes rowband {
+      0%, 28%, 100% { background: transparent; }
+      8%, 18% { background: var(--tint); }
+    }
+    @keyframes rowband-stay {
+      0% { background: transparent; }
+      12%, 100% { background: var(--tint); }
+    }
+    .choice { display: grid; align-content: center; min-height: 132px; }
+    .choice p { display: grid; margin: 0; }
+    .choice span { grid-area: 1 / 1; opacity: 0; }
+    .choice .from span {
+      font-size: var(--title3);
+      font-weight: 600;
+      letter-spacing: -0.016em;
+      color: var(--ink);
+    }
+    .choice .to { margin-top: 8px; }
+    .choice .to span {
+      font-size: 48px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--blue);
+    }
+    .choice.show span {
+      animation: slot 12s cubic-bezier(0.4, 0, 0.2, 1) both;
+      animation-delay: calc(var(--i) * 2s);
+    }
+    .choice.show p span:last-child { animation-name: slot-stay; }
+
+    .roles.show tbody td:first-child {
+      animation: toink 0.9s cubic-bezier(0.4, 0, 0.2, 1) both;
+      animation-delay: calc(var(--i) * 0.55s);
+    }
+    @keyframes toink { from { color: var(--tertiary); } to { color: var(--ink); } }
+
+    .stage { position: relative; min-height: 148px; }
+    .stage p { display: grid; margin: 0; }
+    .stage span { grid-area: 1 / 1; opacity: 0; }
+    .stage .stage-no span {
+      font-size: 88px;
+      font-weight: 600;
+      letter-spacing: -0.045em;
+      line-height: 0.95;
+      color: var(--ink);
+    }
+    .stage .stage-name { margin-top: 8px; }
+    .stage .stage-name span {
+      font-size: var(--title3);
+      font-weight: 600;
+      letter-spacing: -0.016em;
+      color: var(--secondary);
+    }
+    .stage.show span {
+      animation: slot 12s cubic-bezier(0.4, 0, 0.2, 1) both;
+      animation-delay: calc(var(--i) * 2s);
+    }
+    .stage.show p span:last-child { animation-name: slot-stay; }
+    @keyframes slot {
+      0% { opacity: 0; }
+      8% { opacity: 1; }
+      18% { opacity: 1; }
+      28%, 100% { opacity: 0; }
+    }
+    @keyframes slot-stay {
+      0% { opacity: 0; }
+      12%, 100% { opacity: 1; }
+    }
+
+    .settle li { opacity: 0; transform: translateY(8px); }
+    .settle.show li {
+      animation: settle 0.9s var(--ease) forwards;
+      animation-delay: calc(var(--i) * 0.16s);
+    }
+    @keyframes settle { to { opacity: 1; transform: none; } }
+
+    .swap { display: grid; min-height: 2.8em; align-items: end; }
+    .swap span {
+      grid-area: 1 / 1;
+      opacity: 0;
+      font-size: var(--title);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+    .swap.show span {
+      animation: slot 12s cubic-bezier(0.4, 0, 0.2, 1) both;
+      animation-delay: calc(var(--i) * 2.4s);
+    }
+    .swap.show span:last-child { animation-name: slot-stay; }
+
+    .beats {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 16px;
+    }
+    .beats li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--tertiary);
+      font-size: var(--headline);
+      font-weight: 600;
+      letter-spacing: -0.012em;
+    }
+    .beats li::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--hairline);
+      flex: none;
+    }
+    .beats.show li {
+      animation: toink 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      animation-delay: calc(0.3s + var(--i) * 1.7s);
+    }
+    .beats.show li::before {
+      animation: dot 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      animation-delay: calc(0.3s + var(--i) * 1.7s);
+    }
+    @keyframes dot { to { background: var(--blue); } }
+
+    .fig.show path {
+      stroke-dasharray: 1400;
+      stroke-dashoffset: 1400;
+      animation: trace 2.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+    .fig.show path:nth-child(2) { animation-delay: 0.35s; }
+    .fig.show path:nth-child(3) { animation-delay: 0.7s; }
+    .fig.show path:nth-child(4) { animation-delay: 1.05s; }
+    .fig.show path:nth-child(5) { animation-delay: 1.4s; }
+    @keyframes trace { to { stroke-dashoffset: 0; } }
+
+    .late td + td { opacity: 0; }
+    .late.show td + td {
+      animation: fade 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      animation-delay: calc(0.2s + var(--i) * 0.4s);
+    }
+    @keyframes fade { to { opacity: 1; } }
+
+    .clip { display: grid; min-height: 2.6em; }
+    .clip span {
+      grid-area: 1 / 1;
+      font-size: var(--title);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--ink);
+      clip-path: inset(0 0 100% 0);
+    }
+    .clip.show span {
+      animation: uncover 12s cubic-bezier(0.4, 0, 0.2, 1) both;
+      animation-delay: calc(var(--i) * 2s);
+    }
+    .clip.show span:last-child { animation-name: uncover-stay; }
+    @keyframes uncover {
+      0% { clip-path: inset(0 0 100% 0); }
+      10%, 20% { clip-path: inset(0); }
+      32%, 100% { clip-path: inset(100% 0 0 0); }
+    }
+    @keyframes uncover-stay {
+      0% { clip-path: inset(0 0 100% 0); }
+      16%, 100% { clip-path: inset(0); }
+    }
+
+    .answer li span { opacity: 0; }
+    .answer.show li span {
+      animation: fade 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      animation-delay: calc(0.2s + var(--i) * 0.85s);
+    }
+
+    .close .w { color: var(--tertiary); }
+    .close.show .w {
+      animation: toink 1.1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      animation-delay: calc(0.4s + var(--i) * 0.7s);
+    }
+
+    .fig { margin-top: 20px; width: 100%; opacity: 0; }
+    .fig svg { display: block; width: 100%; height: auto; }
+    .fig svg text { font-family: var(--sans); }
+    .show.fig { animation: rise .6s var(--ease) forwards; }
+
+    .flow { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; align-items: stretch; }
+    .step {
+      background: transparent;
+      padding: 0 28px 0 0;
+      min-height: 132px;
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    .step b { display: block; font-size: var(--footnote); font-weight: 600; color: var(--blue); margin-bottom: 6px; }
+    .step strong { display: block; font-size: var(--headline); font-weight: 600; letter-spacing: -0.012em; margin-bottom: 4px; }
+    .step span { display: block; font-size: var(--subhead); line-height: 1.47; color: var(--secondary); font-weight: 400; }
+    .show .step { animation: rise .7s var(--ease) forwards; }
+    .show .step:nth-child(2) { animation-delay: .08s; }
+    .show .step:nth-child(3) { animation-delay: .16s; }
+    .show .step:nth-child(4) { animation-delay: .24s; }
+    .show .step:nth-child(5) { animation-delay: .32s; }
+
+    .split { display: grid; grid-template-columns: 1.1fr .9fr; gap: 36px; align-items: center; }
+    @keyframes rise { to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .fig, .step, .reel li, .reel li::before,
+      .draw li::after, .mark li, .rowscan tbody tr, .roles tbody td:first-child,
+      .stage span, .settle li, .swap span, .beats li, .beats li::before,
+      .fig path, .late td + td, .clip span, .answer li span, .close .w {
+        opacity: 1; transform: none; animation: none; clip-path: none;
+        stroke-dashoffset: 0;
+      }
+      .reel li, .roles tbody td:first-child, .beats li, .close .w { color: var(--ink); }
+      .qa.live li:last-child::before { opacity: 1; transform: none; animation: none; }
+      .trail li { color: var(--ink); }
+      .trail li::before, .trail::after { background: var(--blue); transform: none; animation: none; }
+      .reel li::before { opacity: 1; transform: none; }
+      .beats li::before { background: var(--blue); }
+      .draw li::after { transform: none; }
+      .rowscan tbody tr:last-child { background: var(--tint); }
+      .choice .from span:last-child, .choice .to span:last-child { opacity: 1; }
+      .cover .lead.gather {
+        animation: none;
+        color: var(--secondary);
+        background: none;
+        -webkit-text-fill-color: currentColor;
+      }
+    }
+    @media print {
+      html { scroll-snap-type: none; }
+      .slide { break-after: page; height: 100vh; background: #fff; }
+    }
+  </style>
+</head>
+<body>
+
+<section class="slide cover">
+  <div class="hero">
+    <div>
+      <div class="home-lockup">
+        <h1>易研使用讲解</h1>
+        <p class="credit"><span>开发二组</span><strong>朱金奇</strong></p>
+      </div>
+      <p class="lead gather">把散落的智能体，收成一支能协作的队伍。</p>
+    </div>
+    <aside class="art" aria-hidden="true">
+      <svg id="aba92bf9-15c7-4666-a277-8a6e60b3ba94" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 677.85755 623.71162"><path d="M741.51117,710.14419H432.32123a27.72126,27.72126,0,0,1-27.68994-27.7v-118.85c-.64014.73-1.31006,1.45-2,2.15v116.7a29.72707,29.72707,0,0,0,29.68994,29.7H742.38129C742.081,711.48421,741.79144,710.81417,741.51117,710.14419Zm-336.87988-439.3a27.72125,27.72125,0,0,1,27.68994-27.7h103.02c-.18995-.67-.37012-1.33-.54-2h-102.48a29.72707,29.72707,0,0,0-29.68994,29.7v182.2c.68994.7,1.35009,1.42,2,2.15Zm415.16015,23.36-64.6001-51.17a8.73323,8.73323,0,0,0-5.41992-1.89H692.28119c-.16016.67-.33985,1.34-.52979,2h58.02a6.79636,6.79636,0,0,1,4.17969,1.45l64.6001,51.18a5.14619,5.14619,0,0,1,1.96,4.06v297.83c.66992.02,1.34033.07,2,.12v-297.95A7.13663,7.13663,0,0,0,819.79144,294.20419Z" transform="translate(-261.07123 -138.14419)" fill="#3f3d56"/><path d="M818.93778,296.84591H766.81214a14.348,14.348,0,0,1-14.348-14.348V243.99865a.89675.89675,0,0,1,1.4536-.70291l65.57688,51.95051A.89675.89675,0,0,1,818.93778,296.84591Z" transform="translate(-261.07123 -138.14419)" fill="#e6e6e6"/><path d="M818.93768,297.84585H766.81219a15.36566,15.36566,0,0,1-15.34814-15.34815v-38.499a1.897,1.897,0,0,1,3.07446-1.4873l65.57691,51.95117a1.89648,1.89648,0,0,1-1.17774,3.3833Zm0-2v0Zm-65.47363-51.63379V282.4977a13.36322,13.36322,0,0,0,13.34814,13.34815H818.641Z" transform="translate(-261.07123 -138.14419)" fill="#3f3d56"/><path d="M715.4662,363.20537H562.122a7.174,7.174,0,1,1,0-14.348H715.4662a7.174,7.174,0,0,1,0,14.348Z" transform="translate(-261.07123 -138.14419)" fill="#ccc"/><path d="M745.05893,387.41761H562.122a7.174,7.174,0,1,1,0-14.348h182.9369a7.174,7.174,0,1,1,0,14.348Z" transform="translate(-261.07123 -138.14419)" fill="#ccc"/><path d="M715.4662,471.71207H562.122a7.174,7.174,0,0,1,0-14.348H715.4662a7.174,7.174,0,0,1,0,14.348Z" transform="translate(-261.07123 -138.14419)" fill="#ccc"/><path d="M745.05893,495.9243H562.122a7.174,7.174,0,1,1,0-14.348h182.9369a7.174,7.174,0,1,1,0,14.348Z" transform="translate(-261.07123 -138.14419)" fill="#ccc"/><path d="M715.4662,580.21876H562.122a7.174,7.174,0,1,1,0-14.348H715.4662a7.174,7.174,0,0,1,0,14.348Z" transform="translate(-261.07123 -138.14419)" fill="#ccc"/><path d="M745.05893,604.431H562.122a7.174,7.174,0,1,1,0-14.348h182.9369a7.174,7.174,0,1,1,0,14.348Z" transform="translate(-261.07123 -138.14419)" fill="#ccc"/><circle id="a4ecd73b-08d8-48cc-a4e8-61145e733de3" data-name="Ellipse 44" cx="237.19442" cy="229.99331" r="25.35612" fill="#0071e3"/><path id="e1436a23-a259-49e2-b8fe-799bdd526759" data-name="Path 395" d="M495.753,377.81011a2.62978,2.62978,0,0,1-1.5821-.52581l-.02831-.02122-5.959-4.55847a2.64815,2.64815,0,1,1,3.22237-4.20322l3.85978,2.95986,9.12086-11.89918a2.647,2.647,0,0,1,3.71127-.49021l.00076.00058-.0566.0786.05814-.0786a2.65023,2.65023,0,0,1,.48963,3.712l-10.72813,13.98979a2.64863,2.64863,0,0,1-2.10632,1.03272Z" transform="translate(-261.07123 -138.14419)" fill="#fff"/><circle id="be8a52d2-63f9-435f-813d-f0401f75b826" data-name="Ellipse 44" cx="237.19442" cy="338.5" r="25.35612" fill="#e6e6e6"/><path id="e3c7ab69-76f6-4704-bab0-1a6933653e72" data-name="Path 395" d="M495.753,486.3168a2.62977,2.62977,0,0,1-1.5821-.5258l-.02831-.02123-5.959-4.55846a2.64815,2.64815,0,0,1,3.22237-4.20323l3.85978,2.95986,9.12086-11.89918a2.647,2.647,0,0,1,3.71127-.4902l.00076.00057-.0566.0786.05814-.0786a2.65023,2.65023,0,0,1,.48963,3.712l-10.72813,13.98979a2.64867,2.64867,0,0,1-2.10632,1.03273Z" transform="translate(-261.07123 -138.14419)" fill="#fff"/><circle id="fc7f6027-3824-4a0f-8274-ead5998d3b8e" data-name="Ellipse 44" cx="237.19442" cy="447.00669" r="25.35612" fill="#e6e6e6"/><path id="a068fab7-b499-433d-8534-b02b75008e19" data-name="Path 395" d="M495.753,594.82349a2.62977,2.62977,0,0,1-1.5821-.5258l-.02831-.02123-5.959-4.55846a2.64815,2.64815,0,1,1,3.22237-4.20322l3.85978,2.95985,9.12086-11.89917a2.647,2.647,0,0,1,3.71127-.49021l.00076.00057-.0566.0786.05814-.0786a2.65023,2.65023,0,0,1,.48963,3.712l-10.72813,13.98979a2.64861,2.64861,0,0,1-2.10632,1.03273Z" transform="translate(-261.07123 -138.14419)" fill="#fff"/><path d="M854.76786,752.46853q-2.14645,1.12149-4.3664,2.123-2.0214.91377-4.10724,1.71684c-.508.19385-1.02445.38766-1.54141.58151a82.638,82.638,0,0,1-12.5534,3.4614q-3.17069.62305-6.42431.97841-2.686.30465-5.42735.43386c-1.30163.06456-2.60326.09228-3.9139.09228a82.9274,82.9274,0,0,1-15.4699-1.44917c-1.32957-.24-2.63075-.52614-3.93237-.83994a81.94517,81.94517,0,0,1-18.15609-6.70127c-.517-.25848-1.03391-.53538-1.55086-.803-.76619-.40613-1.51346-.83075-2.26117-1.27379.35966-.49848.74771-.98766,1.14433-1.46766a48.9525,48.9525,0,0,1,72.8001-3.78443,50.09813,50.09813,0,0,1,4.67063,5.409C854.05666,751.44392,854.41677,751.95163,854.76786,752.46853Z" transform="translate(-261.07123 -138.14419)" fill="#0071e3"/><circle cx="557.2048" cy="533.2476" r="40.53036" fill="#2f2e41"/><circle cx="814.58669" cy="685.5103" r="30.16567" transform="translate(-490.05859 336.58415) rotate(-28.66306)" fill="#a0616a"/><path d="M846.28379,666.53618a41.02761,41.02761,0,0,1-23.447,7.24616,25.14222,25.14222,0,0,0,9.96508,4.09971,82.72945,82.72945,0,0,1-33.79244.18987,21.87068,21.87068,0,0,1-7.07411-2.42965,8.95258,8.95258,0,0,1-4.36649-5.83969c-.74139-4.23545,2.55892-8.08344,5.98868-10.67677a44.17485,44.17485,0,0,1,37.12146-7.4179c4.1467,1.07187,8.30077,2.88289,10.99416,6.213s3.49123,8.46409.9251,11.89324Z" transform="translate(-261.07123 -138.14419)" fill="#2f2e41"/><path d="M822.51117,595.92422c-.65967-.05-1.33008-.09-2-.12006-1.3501-.07-2.71-.1-4.08008-.1a83.072,83.072,0,0,0-76.91992,114.44c.27.67.55029,1.34.8501,2a83.67261,83.67261,0,0,0,32.83984,37.56l.53027.31c.44971.27.88965.53,1.33008.77.75.45,1.5.87,2.25977,1.28.52.27,1.04.54,1.5498.8a81.774,81.774,0,0,0,18.16016,6.7c1.2998.32,2.6001.6,3.93017.84a82.96342,82.96342,0,0,0,15.46973,1.45c1.31006,0,2.61035-.03,3.92041-.09,1.81982-.08,3.62988-.23,5.41992-.43q3.25488-.36,6.42969-.98a83.3134,83.3134,0,0,0,12.55029-3.46c.52-.2,1.04-.39,1.54-.59,1.3999-.53,2.75977-1.1,4.10986-1.71q2.22-1.005,4.37012-2.13a83.87639,83.87639,0,0,0,34.18994-33.2,2.43189,2.43189,0,0,1,.11963-.22,83.04656,83.04656,0,0,0-66.56982-123.12Zm73.72021,98.1a80.75789,80.75789,0,0,1-8.66992,23.94c-.07031.13-.14014.26-.21.38a81.37737,81.37737,0,0,1-33.67041,32.6q-2.12988,1.11-4.31006,2.08c-1.21.54-2.44971,1.06-3.69971,1.54-.52.2-1.06005.41-1.59033.59a79.04216,79.04216,0,0,1-10.82959,3.1,76.82538,76.82538,0,0,1-8.26025,1.3c-1.71.19-3.43994.32-5.18994.38-1.12012.05-2.23975.08-3.37012.08a80.38937,80.38937,0,0,1-14.96973-1.4,77.371,77.371,0,0,1-8.89013-2.18,81.1394,81.1394,0,0,1-12.91016-5.23c-.48-.25-.96-.5-1.42969-.76-.68017-.36-1.36035-.73-2.02-1.12-.5-.28-1-.58-1.49023-.87-.29-.17-.56983-.34-.85986-.52a81.77638,81.77638,0,0,1-31.48-35.79c-.3003-.66-.58985-1.33-.87012-2a81.22564,81.22564,0,0,1,74.91992-112.59c1.37012,0,2.73.03,4.08008.11005.66992.02,1.34033.07,2,.12a81.29325,81.29325,0,0,1,73.72021,96.24Z" transform="translate(-261.07123 -138.14419)" fill="#3f3d56"/><path d="M797.75111,631.42073c-.43609-4.58561-6.05374-7.40872-10.44685-6.02358s-7.27734,5.80859-8.14917,10.33163a14.82135,14.82135,0,0,0,1.99864,11.1894c2.22057,3.19582,6.30124,5.19023,10.10729,4.379,4.3448-.92612,7.35492-5.1686,8.21621-9.52672s.00616-8.85128-.84784-13.21083Z" transform="translate(-261.07123 -138.14419)" fill="#2f2e41"/><path d="M859.57836,637.97163c-.43608-4.58562-6.05374-7.40873-10.44685-6.02358s-7.27734,5.80858-8.14916,10.33163a14.82128,14.82128,0,0,0,1.99864,11.18939c2.22056,3.19582,6.30124,5.19023,10.10729,4.379,4.3448-.92612,7.35492-5.1686,8.2162-9.52671s.00616-8.85129-.84784-13.21084Z" transform="translate(-261.07123 -138.14419)" fill="#2f2e41"/><path d="M657.85137,290.39a82.21366,82.21366,0,0,1-86.44286,1.37532,49.96286,49.96286,0,0,1,8.67692-11.6764,49.32058,49.32058,0,0,1,77.4518,9.75647C657.63864,290.02081,657.74951,290.20543,657.85137,290.39Z" transform="translate(-261.07123 -138.14419)" fill="#0071e3"/><circle cx="349.94964" cy="67.30613" r="40.79973" fill="#2f2e41"/><circle cx="610.73471" cy="219.66266" r="30.36615" transform="translate(-136.02561 512.04683) rotate(-61.33679)" fill="#ffb8b8"/><path d="M582.827,200.56244a41.30039,41.30039,0,0,0,23.60286,7.29431,25.30911,25.30911,0,0,1-10.0313,4.127,83.27938,83.27938,0,0,0,34.017.19113,22.01619,22.01619,0,0,0,7.12113-2.4458,9.01207,9.01207,0,0,0,4.3955-5.8785c.74632-4.2636-2.57592-8.13717-6.02847-10.74773a44.46839,44.46839,0,0,0-37.36818-7.4672c-4.17426,1.079-8.35594,2.902-11.06723,6.2543s-3.51443,8.52034-.93125,11.97228Z" transform="translate(-261.07123 -138.14419)" fill="#2f2e41"/><path d="M613.52142,138.14419a83.17262,83.17262,0,0,0-83.08008,83.07,82.29871,82.29871,0,0,0,2.46,19.93c.16993.67.33985,1.34.52,2a82.98673,82.98673,0,0,0,80.1001,61.15,83.10436,83.10436,0,0,0,80.1499-61.15c.18018-.67.3501-1.33.50977-2a83.128,83.128,0,0,0-80.65967-103Zm78.75977,103c-.16016.67-.33985,1.34-.52979,2a81.26952,81.26952,0,0,1-119.87011,47.83,81.81046,81.81046,0,0,1-36.54-47.83c-.18995-.67-.37012-1.33-.54-2a80.3991,80.3991,0,0,1-2.50977-19.93,81.22491,81.22491,0,1,1,159.98975,19.93Z" transform="translate(-261.07123 -138.14419)" fill="#3f3d56"/><path d="M388.48138,578.52419a82.21056,82.21056,0,0,1-86.43994,1.38c.13965-.27.28955-.54.44971-.8a49.3502,49.3502,0,0,1,85.52-1.37c.06006.08.10986.17.16015.25C388.27142,578.1542,388.38129,578.3442,388.48138,578.52419Z" transform="translate(-261.07123 -138.14419)" fill="#0071e3"/><path d="M382.45111,493.58419a40.79981,40.79981,0,1,1-40.79981-40.8A40.60618,40.60618,0,0,1,382.45111,493.58419Z" transform="translate(-261.07123 -138.14419)" fill="#2f2e41"/><path d="M373.621,518.93417a31.36588,31.36588,0,0,1-1.60986,3.43,30.36855,30.36855,0,0,1-41.21,12.08,30.366,30.366,0,1,1,29.12988-53.29A30.37532,30.37532,0,0,1,373.621,518.93417Z" transform="translate(-261.07123 -138.14419)" fill="#a0616a"/><path d="M404.63129,452.48421c-.64014-.7-1.31006-1.39-2-2.06a83.0271,83.0271,0,1,0-13.64991,128.87994,83.68371,83.68371,0,0,0,13.64991-10.93c.68017-.67,1.35009-1.35,2-2.05a83.006,83.006,0,0,0,0-113.84Zm-2,113.25995a81.49843,81.49843,0,0,1-14.62012,11.99c-.00977.01-.02.01-.02979.02a81.29964,81.29964,0,0,1-85.47021,1.36c-.00977,0-.00977-.01-.02-.01a81.22088,81.22088,0,1,1,100.14014-126.06c.68994.7,1.35009,1.42,2,2.15a81.19139,81.19139,0,0,1,0,108.4C403.99115,564.32418,403.32123,565.04421,402.63129,565.74416Z" transform="translate(-261.07123 -138.14419)" fill="#3f3d56"/><path d="M374.71868,459.70174a21.484,21.484,0,0,0-19.80911-10.53959c-4.14857.31062-8.09571,1.83922-11.97146,3.35108l-19.70459,7.68639c-5.09881,1.989-10.68309,4.42525-12.89564,9.4311-2.05354,4.64611-.52143,10.01188,1.0295,14.849l7.37223,22.993c1.01018-5.165,2.03626-10.38118,4.17771-15.18863s5.52837-9.24032,10.211-11.64252c5.11827-2.62568,11.15094-2.57131,16.89676-2.29479,8.1376.39163,16.98546,1.42694,22.76729,7.16666a23.6483,23.6483,0,0,1,6.00052,11.71927,70.54092,70.54092,0,0,1,1.25834,13.26545,109.97845,109.97845,0,0,0,8.39854-18.00537,44.5488,44.5488,0,0,0,3.12048-14.57465c.0441-4.99228-1.36928-10.14249-4.69827-13.86306s-8.7532-5.72923-13.52344-4.25627" transform="translate(-261.07123 -138.14419)" fill="#2f2e41"/><path d="M312.5838,349.987l-1.99976-.02344c.02381-2,.08142-4.02978.17127-6.03222l1.998.08984C312.66449,346.00161,312.60748,348.00893,312.5838,349.987Z" transform="translate(-261.07123 -138.14419)" fill="#e6e6e6"/><path d="M313.63177,332.60073l-1.98828-.2168c.4176-3.82275.96448-7.67822,1.62549-11.459l1.97022.34473C314.58539,325.008,314.04462,328.82046,313.63177,332.60073Zm3.94214-22.53564-1.94385-.47071c.90516-3.73486,1.94458-7.48779,3.08948-11.15527l1.90918.5957C319.49664,302.66128,318.46881,306.3727,317.57391,310.06509Zm6.82251-21.85157-1.86645-.71875c1.38122-3.58789,2.8988-7.17822,4.51037-10.67138l1.816.83789C327.26275,281.11538,325.76227,284.66567,324.39642,288.21352Zm9.592-20.793-1.758-.95312c1.83105-3.37695,3.79785-6.74072,5.8457-9.998l1.69311,1.06446C337.74408,260.755,335.79925,264.0812,333.98846,267.42055Zm12.184-19.38037-1.62134-1.17089c2.25013-3.11573,4.631-6.19922,7.07618-9.16456l1.543,1.27247C350.75213,241.90981,348.39776,244.95864,346.17242,248.04018Zm14.56018-17.65869-1.45849-1.36816c2.62756-2.80078,5.38171-5.5542,8.18567-8.18457l1.36816,1.459C366.055,224.88882,363.33124,227.612,360.7326,230.38149Zm16.68994-15.65332-1.27221-1.543c2.9646-2.44433,6.04663-4.82373,9.1604-7.07177l1.1709,1.62109C383.40228,209.95815,380.35443,212.31118,377.42254,214.72817Zm18.5459-13.39111L394.904,199.6437c3.253-2.04492,6.61316-4.00928,9.9873-5.83887l.95337,1.75781C402.50812,197.37222,399.18524,199.3146,395.96844,201.33706Zm20.1012-10.89893-.83789-1.8164c3.48523-1.60791,7.0686-3.12305,10.65088-4.50342l.719,1.86621C423.05939,187.34927,419.51593,188.8478,416.06964,190.43813Zm21.32642-8.21582-.59681-1.90918c3.66578-1.146,7.41846-2.187,11.15381-3.09375l.47168,1.94336C444.73138,180.05972,441.02081,181.089,437.39606,182.22231Zm22.23205-5.39892-.34521-1.96973c3.78-.6626,7.635-1.21094,11.45825-1.62988l.21777,1.98828C467.17816,175.62612,463.3659,176.1686,459.62811,176.82339Z" transform="translate(-261.07123 -138.14419)" fill="#e6e6e6"/><path d="M482.44769,174.32632l-.08984-1.99805c2.00342-.08984,4.03271-.14746,6.032-.17139l.02393,2C486.43622,174.18032,484.42889,174.23745,482.44769,174.32632Z" transform="translate(-261.07123 -138.14419)" fill="#e6e6e6"/><polygon points="58.899 205.414 57.47 204.013 50.576 211.064 44.046 203.673 42.547 205 50.502 214 58.899 205.414" fill="#e6e6e6"/><polygon points="220.914 43.399 219.513 41.97 226.564 35.076 219.173 28.546 220.5 27.047 229.5 35.002 220.914 43.399" fill="#e6e6e6"/><path d="M781.19674,194.10108q-2.641-1.38958-5.32032-2.73123l.895-1.78821q2.69838,1.34991,5.35671,2.74932Z" transform="translate(-261.07123 -138.14419)" fill="#e6e6e6"/><path d="M917.10108,563.228l-1.85067-.7586c1.5047-3.67154,2.95172-7.417,4.301-11.13264l1.87988.68217C920.073,555.76037,918.616,559.53164,917.10108,563.228Zm8.19941-22.58586-1.9061-.60489c1.19875-3.77657,2.33511-7.62834,3.37722-11.448l1.92936.52675C927.65184,532.96186,926.50773,536.83984,925.30049,540.64216Zm6.3244-23.18321-1.94962-.44677c.88516-3.86468,1.70066-7.79694,2.42426-11.6874l1.96641.366C933.3373,509.60779,932.516,513.56716,931.62489,517.459Zm4.39492-23.62736-1.97976-.2843c.56329-3.92167,1.05214-7.90829,1.45317-11.84839l1.98969.20279C937.079,485.86878,936.5869,489.88289,936.01981,493.83159Zm2.433-23.91091-1.99665-.12042c.23829-3.95263.39745-7.96563.47286-11.92837l1.99971.0382C938.85273,461.89972,938.69249,465.94062,938.45285,469.92068Zm.45742-24.03071-1.99936.04389q-.05793-2.60938-.16209-5.214c-.08916-2.22674-.20576-4.48609-.34679-6.71465l1.99607-.12586c.14188,2.24368.25934,4.51815.34912,6.76049Q938.85221,443.262,938.91027,445.89Zm-3.5043-23.77581c-.41139-3.94031-.90981-7.92453-1.48178-11.8418l1.979-.28937c.57575,3.94448,1.0777,7.95593,1.49214,11.92349Zm-3.44583-23.61542c-.73094-3.89038-1.55294-7.82158-2.4428-11.68409l1.94892-.44942c.896,3.88914,1.72351,7.847,2.45969,11.76453Zm-5.35992-23.26024c-1.04665-3.824-2.18578-7.67554-3.3858-11.44891l1.906-.606c1.20813,3.79894,2.35492,7.67707,3.409,11.52714Zm-7.23483-22.75075c-1.35347-3.72471-2.80216-7.472-4.306-11.13791l1.8505-.75921c1.51389,3.69141,2.97239,7.4642,4.33541,11.21394Zm-9.062-22.09215c-1.65256-3.60327-3.40171-7.22076-5.199-10.75227l1.78253-.907c1.80946,3.55545,3.57059,7.19738,5.23414,10.82514ZM899.471,309.11125c-1.94008-3.45542-3.97871-6.91863-6.05947-10.29316l1.70254-1.04943c2.09488,3.39743,4.14741,6.88451,6.10091,10.36383Zm-12.53581-20.33067c-2.21752-3.28746-4.53344-6.57292-6.88274-9.76469l1.6106-1.1855c2.36557,3.2136,4.6973,6.52188,6.9304,9.83217Zm-14.16168-19.23986c-2.48207-3.09653-5.06066-6.1809-7.66392-9.16752l1.50771-1.3143c2.62119,3.0074,5.21749,6.113,7.71679,9.23089Zm-15.7-18.01277c-2.72931-2.88237-5.55408-5.74431-8.3959-8.50734l1.39443-1.43389c2.86114,2.78181,5.70529,5.664,8.45346,8.56563ZM839.9369,234.86573c-2.95737-2.6465-6.00947-5.26673-9.07225-7.78782l1.27126-1.54428c3.08378,2.53882,6.15713,5.17725,9.13453,7.842Zm-18.46011-15.19551c-3.15363-2.38551-6.40652-4.74212-9.66784-7.00408l1.13975-1.64359c3.28394,2.27767,6.55922,4.65049,9.73475,7.05222Zm-19.61543-13.605c-3.33743-2.11866-6.77188-4.20119-10.20824-6.19079l1.00187-1.73092c3.45985,2.00283,6.9181,4.1,10.27834,6.23294Z" transform="translate(-261.07123 -138.14419)" fill="#e6e6e6"/><path d="M909.75,579.71647l-1.80134-.86906q1.3026-2.69905,2.5448-5.41181l1.81844.83222Q911.06114,576.99925,909.75,579.71647Z" transform="translate(-261.07123 -138.14419)" fill="#e6e6e6"/><polygon points="517.31 62.693 519.197 62.028 515.91 52.731 525.424 50.131 524.894 48.201 513.308 51.369 517.31 62.693" fill="#e6e6e6"/><polygon points="643.078 431.677 644.979 431.051 648.055 440.42 657.176 436.668 657.935 438.52 646.826 443.088 643.078 431.677" fill="#e6e6e6"/></svg>
+    </aside>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="theme">Why</p>
+  <h1>智能体已经做出来了。缺的是把它们当成一支队伍来用。</h1>
+  <ul class="points two draw showpiece">
+    <li style="--i:0">分身已经很多<span>创建平台解决的是做出一台智能体。做出来之后，它们仍散在各人自己的窗口里。</span></li>
+    <li style="--i:1">职责对不上<span>一件事该哪一台接，靠人记得。两台做同一件事，或者一件事没人接，都很常见。</span></li>
+    <li style="--i:2">上一台做完，下一台接不上<span>上下文要人复制、转发。人在几个窗口之间倒手，事情才往下走。</span></li>
+    <li style="--i:3">每天的事靠人记得交<span>没有人去交，这件事今天就不发生。重复的工作没有一个固定的落点。</span></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <p class="theme">What</p>
+  <h1>易研是全公司把事情交给智能体，并留下过程的地方。</h1>
+  <p class="lead">团队把自己的电脑连上。智能体在那台电脑上按说明做完，进度和结果回到易研。全公司用它做四件事。</p>
+  <ul class="points two mark showpiece">
+    <li style="--i:0">提需求<span>对方团队已经开放，你登录就能把一件事交给他们。不必先加入那个项目。</span></li>
+    <li style="--i:1">在任务上做完<span>说明、讨论、状态和结果留在同一条任务上。该接手的智能体在这条上接着做。</span></li>
+    <li style="--i:2">私聊<span>还没形成要跟踪的事，就在飞书里和某一台智能体说。不必再换一个窗口。</span></li>
+    <li style="--i:3">自动任务<span>团队约定每天要做的事，到点创建任务、执行，并把结果通知出去。</span></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <p class="theme">Quickstart</p>
+  <h1>四步，交出第一件事。</h1>
+  <div class="pair">
+  <ol class="steps">
+    <li><b>1</b>用飞书登录<span>打开易研，用公司飞书账号进入。</span></li>
+    <li><b>2</b>团队先开门<span>部门放上智能体，写清职责，设好谁可以来提需求，并让电脑在线。</span></li>
+    <li><b>3</b>交出一件事<span>在网页或飞书里直接说要做什么。不必先加入对方的项目。</span></li>
+    <li><b>4</b>在这条任务上看结果<span>进度和讨论留在这里。打开通知后，结果可以送到飞书。</span></li>
+  </ol>
+  <ol class="trail showpiece" aria-hidden="true">
+    <li style="--i:0">用飞书登录</li>
+    <li style="--i:1">团队先开门</li>
+    <li style="--i:2">交出一件事</li>
+    <li style="--i:3">看结果</li>
+  </ol>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="theme">Mode</p>
+  <h1>先看这件事要不要留下一条记录。</h1>
+  <div class="pair">
+  <table class="rowscan showpiece">
+    <thead><tr><th>你现在的情况</th><th>用这个</th></tr></thead>
+    <tbody>
+      <tr style="--i:0"><td>还没想清楚，只想问一台智能体</td><td>私聊。对话是私人的。你明确要求时，它才代你建任务。</td></tr>
+      <tr style="--i:1"><td>要把一件事交给一个团队，并看到进度和结果</td><td>提需求。你不必先成为那个项目的成员。</td></tr>
+      <tr style="--i:2"><td>人已经在一条任务上，要补充、接手或验收</td><td>留在任务里。评论、@ 下一台智能体、更新状态。</td></tr>
+      <tr style="--i:3"><td>每天或每周都要做的同一件事</td><td>自动任务。到点由易研建好，交给约定的执行方。</td></tr>
+    </tbody>
+  </table>
+  <div class="choice showpiece" aria-hidden="true">
+    <p class="from"><span style="--i:0">问一台</span><span style="--i:1">交给一个团队</span><span style="--i:2">已经在做事</span><span style="--i:3">每天都要做</span></p>
+    <p class="to"><span style="--i:0">私聊</span><span style="--i:1">提需求</span><span style="--i:2">留在任务里</span><span style="--i:3">自动任务</span></p>
+  </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="theme">岗位</p>
+  <h1>不同岗位，用的不是同一套操作。</h1>
+  <table class="roles showpiece">
+    <thead><tr><th>你是</th><th>你用易研做什么</th><th>开始之前</th></tr></thead>
+    <tbody>
+      <tr style="--i:0"><td>任何同事</td><td>把一件事交给已经开放的团队，并查看进度和结果。</td><td>用飞书账号登录。</td></tr>
+      <tr style="--i:1"><td>部门负责人</td><td>放好本部门的智能体，写清职责，决定谁可以来提需求。</td><td>智能体已建好，电脑在线。</td></tr>
+      <tr style="--i:2"><td>项目成员</td><td>在任务上补充、讨论、验收，需要时 @ 下一台智能体。</td><td>你已经在这个项目里。</td></tr>
+      <tr style="--i:3"><td>有自己分身的人</td><td>让别人在飞书里找到你的智能体，并收到提及。</td><td>主要智能体在组织里，机器人挂在组织上。</td></tr>
+      <tr style="--i:4"><td>要交掉重复工作的团队</td><td>把每天要做的事写成说明，到点执行并通知结果。</td><td>执行的智能体或小队在线。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="slide">
+  <p class="theme">提需求</p>
+  <h1>对方先把队伍配好。你再把事交过去。</h1>
+  <div class="pair">
+  <ol class="steps">
+    <li><b>1</b>团队入驻<span>部门在易研放好智能体，写清各自职责，并允许哪些人、哪些部门来提需求。</span></li>
+    <li><b>2</b>你登录<span>用飞书账号进入。能交给谁，取决于对方已经开放的范围。</span></li>
+    <li><b>3</b>写下这件事<span>在网页或飞书里直接说要做什么。不必先记住项目名单，也不必先加入那个项目。</span></li>
+    <li><b>4</b>交到团队<span>易研按名称和允许的范围找到这个团队，交给他们当时在线的智能体。</span></li>
+    <li><b>5</b>你看到结果<span>进度留在这条任务上。这条任务打开通知后，结果可以送到飞书。</span></li>
+  </ol>
+  <div class="stage showpiece" aria-hidden="true">
+    <p class="stage-no"><span style="--i:0">1</span><span style="--i:1">2</span><span style="--i:2">3</span><span style="--i:3">4</span><span style="--i:4">5</span></p>
+    <p class="stage-name"><span style="--i:0">团队入驻</span><span style="--i:1">你登录</span><span style="--i:2">写下这件事</span><span style="--i:3">交到团队</span><span style="--i:4">你看到结果</span></p>
+  </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="theme">提需求</p>
+  <h1>交出去之后，事由这个团队在同一条任务上接完。</h1>
+  <div class="pair">
+  <ul class="points">
+    <li>职责不同的智能体在同一条任务上接着做<span>上一台做完，可以在任务里把下一位叫起来。上下文留在任务上，不用你再抄一遍。</span></li>
+    <li>你能交办，看见的范围另说<span>能把事交给一个团队，不代表能看见这个项目里的其他任务和文件。要看见里面，需要对方把你加进项目。</span></li>
+    <li>做完一轮就停<span>智能体不会一直醒着。任务还可以继续讨论、补充，或再叫它一次。这一轮运行结束，这件事还可以继续验收。</span></li>
+  </ul>
+  <ol class="reel showpiece" aria-hidden="true">
+    <li style="--i:0">同一条任务上接着做</li>
+    <li style="--i:1">看见的范围另说</li>
+    <li style="--i:2">做完一轮就停</li>
+  </ol>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="theme">任务</p>
+  <h1>人已经在做事，就留在这条任务上。</h1>
+  <ul class="points two settle showpiece">
+    <li style="--i:0">说明写在任务上<span>后来的人和智能体都从这里读。不必在几段聊天记录里翻背景。</span></li>
+    <li style="--i:1">要谁接手，就 @ 谁<span>在评论里 @ 那台智能体，它会开始这一轮。只想留言、先别叫醒它，就不要 @。</span></li>
+    <li style="--i:2">进度看状态和评论<span>收件箱告诉你哪里有变化。前因后果仍在任务里。</span></li>
+    <li style="--i:3">结果通知给谁<span>订阅的人在收件箱看到。飞书正文要这条任务打开了通知，才会发给被提及的人。</span></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <p class="theme">私聊</p>
+  <h1>私聊用来问清楚。要跟踪的事，放回任务。</h1>
+  <div class="pair">
+  <ol class="steps">
+    <li><b>1</b>先收进组织<span>智能体在组织里创建。项目里看到的是它的分身，机器人不在项目里挂。</span></li>
+    <li><b>2</b>挂上这台的机器人<span>只在组织里挂。同一个飞书应用还挂在另一台上时，新的挂载会被拒绝。</span></li>
+    <li><b>3</b>在飞书里对这一台说<span>找它自己的机器人。这段对话只有你和它，用来问、试、补材料。</span></li>
+    <li><b>4</b>回复回到同一条私聊<span>你明确要求建任务时，它才代你建。它能做的事，和你在易研里的身份一致。</span></li>
+  </ol>
+  <p class="swap showpiece" aria-hidden="true"><span style="--i:0">收进组织</span><span style="--i:1">挂上机器人</span><span style="--i:2">对这一台说</span><span style="--i:3">回到同一条私聊</span></p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="theme">自动任务</p>
+  <h1>每天都要做的事，写成一份说明，到点就做。</h1>
+  <div class="pair">
+  <ol class="steps">
+    <li><b>1</b>写成说明<span>每次运行都读这一份：做什么、做到什么程度、结果写到哪里。标题只说明这是哪一件事。</span></li>
+    <li><b>2</b>定执行方和时间<span>一台智能体或一个小队。工作日的某个钟点，或外部系统推来一件事。</span></li>
+    <li><b>3</b>决定要不要留下任务<span>需要大家看见、接着处理，就每次先建一条任务。只跑一遍、不必留下任务，就只运行。</span></li>
+    <li><b>4</b>做完就停<span>和人交来的任务走同一条执行。这一轮结束就停，下一次到点再开。</span></li>
+    <li><b>5</b>通知结果<span>订阅的人在收件箱看到。打开飞书开关后，被提及的人收到正文。</span></li>
+  </ol>
+  <ol class="beats showpiece" aria-hidden="true">
+    <li style="--i:0">写成说明</li>
+    <li style="--i:1">定执行方和时间</li>
+    <li style="--i:2">留下任务，或只运行</li>
+    <li style="--i:3">做完就停</li>
+    <li style="--i:4">通知结果</li>
+  </ol>
+  </div>
+</section>
+
+<section class="slide" id="architecture">
+  <p class="theme">架构</p>
+  <h1>交接在易研，动手在团队自己的电脑。</h1>
+  <div class="fig showpiece">
+    <svg viewBox="0 0 1160 560" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">易研技术架构</title>
+  <desc id="arch-desc">客户端和飞书接入易研服务，服务把协作数据写入 PostgreSQL，并把运行交给团队电脑上的守护进程，由本机编程工具执行。</desc>
+  <defs>
+    <marker id="arch-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#6e6e73"/>
+    </marker>
+    <marker id="arch-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#0071e3"/>
+    </marker>
+  </defs>
+  <rect x="428" y="328" width="684" height="156" rx="8" fill="rgba(0,113,227,0.06)" stroke="rgba(0,113,227,0.40)" stroke-width="1" stroke-dasharray="4 4"/>
+  <g fill="none" stroke-width="1.2">
+    <path d="M 200,112 V 144 H 512 Q 520,144 520,152 V 184" stroke="#0071e3" marker-end="url(#arch-link)"/>
+    <path d="M 960,112 V 144 H 648 Q 640,144 640,152 V 184" stroke="#0071e3" marker-end="url(#arch-link)"/>
+    <path d="M 500,280 V 304 H 196 Q 188,304 188,312 V 384" stroke="#6e6e73" marker-end="url(#arch-arrow)"/>
+    <path d="M 660,280 V 384" stroke="#6e6e73" marker-end="url(#arch-arrow)"/>
+    <path d="M 708,424 H 832" stroke="#6e6e73" marker-end="url(#arch-arrow)"/>
+  </g>
+  <rect x="328" y="120" width="56" height="16" rx="2" fill="#f5f5f7"/><text x="356" y="132" fill="#86868b" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">HTTPS</text>
+  <rect x="776" y="120" width="40" height="16" rx="2" fill="#f5f5f7"/><text x="796" y="132" fill="#86868b" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">渠道</text>
+  <rect x="300" y="280" width="40" height="16" rx="2" fill="#f5f5f7"/><text x="320" y="292" fill="#86868b" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">SQL</text>
+  <rect x="676" y="292" width="56" height="16" rx="2" fill="#f5f5f7"/><text x="704" y="304" fill="#86868b" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">长连接</text>
+  <rect x="734" y="400" width="72" height="16" rx="2" fill="#f5f5f7"/><text x="770" y="412" fill="#86868b" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">本地调用</text>
+  <rect x="444" y="332" width="72" height="16" rx="2" fill="#f5f5f7"/>
+  <text x="480" y="344" fill="#86868b" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">团队电脑</text>
+  <g>
+    <rect x="48" y="32" width="304" height="80" rx="6" fill="#f5f5f7"/>
+    <rect x="48" y="32" width="304" height="80" rx="6" fill="rgba(0,0,0,0.04)" stroke="#86868b"/>
+    <rect x="60" y="44" width="40" height="20" rx="2" fill="transparent" stroke="#86868b" stroke-width="0.8"/>
+    <text x="80" y="58" fill="#86868b" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">接入</text>
+    <text x="200" y="72" fill="#1d1d1f" font-size="16" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">客户端</text>
+    <text x="200" y="96" fill="#6e6e73" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">Web · Desktop · iOS · CLI</text>
+    <rect x="808" y="32" width="304" height="80" rx="6" fill="#f5f5f7"/>
+    <rect x="808" y="32" width="304" height="80" rx="6" fill="rgba(0,0,0,0.03)" stroke="#d2d2d7"/>
+    <rect x="820" y="44" width="40" height="20" rx="2" fill="transparent" stroke="#86868b" stroke-width="0.8"/>
+    <text x="840" y="58" fill="#86868b" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">外部</text>
+    <text x="960" y="72" fill="#1d1d1f" font-size="16" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">飞书</text>
+    <text x="960" y="96" fill="#6e6e73" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">登录与机器人</text>
+    <rect x="428" y="184" width="304" height="96" rx="6" fill="#f5f5f7"/>
+    <rect x="428" y="184" width="304" height="96" rx="6" fill="#e8f2fc" stroke="#0071e3" stroke-width="1.2"/>
+    <rect x="440" y="196" width="40" height="20" rx="2" fill="transparent" stroke="#0071e3" stroke-width="0.8"/>
+    <text x="460" y="210" fill="#0071e3" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">服务</text>
+    <text x="580" y="240" fill="#1d1d1f" font-size="16" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">易研服务</text>
+    <text x="580" y="264" fill="#6e6e73" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">Go · 任务 · 调度 · 实时</text>
+    <rect x="48" y="384" width="280" height="80" rx="6" fill="#f5f5f7"/>
+    <rect x="48" y="384" width="280" height="80" rx="6" fill="rgba(0,0,0,0.04)" stroke="#6e6e73"/>
+    <rect x="60" y="396" width="40" height="20" rx="2" fill="transparent" stroke="#6e6e73" stroke-width="0.8"/>
+    <text x="80" y="410" fill="#86868b" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">数据</text>
+    <text x="188" y="428" fill="#1d1d1f" font-size="16" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">PostgreSQL</text>
+    <text x="188" y="448" fill="#6e6e73" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">协作数据</text>
+    <rect x="460" y="384" width="248" height="80" rx="6" fill="#f5f5f7"/>
+    <rect x="460" y="384" width="248" height="80" rx="6" fill="#ffffff" stroke="#d2d2d7"/>
+    <rect x="472" y="396" width="40" height="20" rx="2" fill="transparent" stroke="#86868b" stroke-width="0.8"/>
+    <text x="492" y="410" fill="#86868b" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">执行</text>
+    <text x="584" y="428" fill="#1d1d1f" font-size="16" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">守护进程</text>
+    <text x="584" y="448" fill="#6e6e73" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">领取运行并回传</text>
+    <rect x="832" y="384" width="248" height="80" rx="6" fill="#f5f5f7"/>
+    <rect x="832" y="384" width="248" height="80" rx="6" fill="#ffffff" stroke="#d2d2d7"/>
+    <rect x="844" y="396" width="40" height="20" rx="2" fill="transparent" stroke="#86868b" stroke-width="0.8"/>
+    <text x="864" y="410" fill="#86868b" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">工具</text>
+    <text x="956" y="428" fill="#1d1d1f" font-size="16" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">编程工具</text>
+    <text x="956" y="448" fill="#6e6e73" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif" text-anchor="middle">Claude · Codex · Cursor</text>
+  </g>
+  <line x1="48" y1="508" x2="1112" y2="508" stroke="rgba(0,0,0,0.10)" stroke-width="0.8"/>
+  <rect x="48" y="524" width="16" height="16" rx="2" fill="rgba(0,0,0,0.04)" stroke="#86868b"/>
+  <text x="72" y="537" fill="#6e6e73" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif">客户端</text>
+  <rect x="160" y="524" width="16" height="16" rx="2" fill="rgba(0,0,0,0.03)" stroke="#d2d2d7"/>
+  <text x="184" y="537" fill="#6e6e73" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif">外部系统</text>
+  <rect x="292" y="524" width="16" height="16" rx="2" fill="#e8f2fc" stroke="#0071e3" stroke-width="1.2"/>
+  <text x="316" y="537" fill="#6e6e73" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif">易研服务</text>
+  <rect x="424" y="524" width="16" height="16" rx="2" fill="rgba(0,0,0,0.04)" stroke="#6e6e73"/>
+  <text x="448" y="537" fill="#6e6e73" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif">数据</text>
+  <rect x="520" y="524" width="16" height="16" rx="2" fill="rgba(0,113,227,0.06)" stroke="rgba(0,113,227,0.40)" stroke-dasharray="4 4"/>
+  <text x="544" y="537" fill="#6e6e73" font-size="12" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', sans-serif">本机执行</text>
+</svg>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="theme">下一步</p>
+  <h1>各做一件事，就能知道自己这条路通不通。</h1>
+  <div class="pair">
+  <ul class="points">
+    <li>要提需求的人<span>找一个已经开放的团队，交一件真实的小事，看结果是否回到这条任务。</span></li>
+    <li>部门负责人<span>看三件事是否齐了：智能体在线，职责写清，谁可以来提已经设好。</span></li>
+    <li>项目里的同事<span>打开一条进行中的任务，确认讨论和结果是不是都在这条上。</span></li>
+    <li>有自己分身的人<span>确认主要智能体在组织里，飞书机器人挂在组织上，并且你已经绑定。</span></li>
+    <li>要交掉重复工作的团队<span>挑一件每天都做的事，先写成说明，再定到点执行。</span></li>
+  </ul>
+  <p class="clip showpiece" aria-hidden="true"><span style="--i:0">提需求的人</span><span style="--i:1">部门负责人</span><span style="--i:2">项目里的同事</span><span style="--i:3">有自己分身的人</span><span style="--i:4">重复工作的团队</span></p>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="theme">Q&amp;A</p>
+  <h1>常见问题</h1>
+  <div class="pair qa-board">
+    <div>
+      <ul class="qa live showpiece">
+        <li style="--i:0">这和再做一个智能体有什么不同？<span>创建平台解决单台分身。易研把多台分身收进组织，按职责接在同一件事上，并把入口放回飞书。</span></li>
+        <li style="--i:1">我不在那个项目里，能提需求吗？<span>能交办。能看见里面的任务和文件，要对方把你加进项目。</span></li>
+        <li style="--i:2">几台智能体要一起做呢？<span>可以编成小队，由其中一台带领。有效的做法可以存成技能，挂给多台共用。</span></li>
+        <li style="--i:3">每日事项为什么有时又开了一条任务？<span>说明里如果要求把结果写进任务评论，智能体可能自己开一条用来发布。选「创建任务」时，由易研每天先建好。</span></li>
+        <li style="--i:4">团队还没开放，能把事交过去吗？<span>交不过去。先由那个团队放好智能体，并开放提需求。</span></li>
+        <li style="--i:5">能在项目里挂飞书机器人吗？<span>不能。机器人只在组织里挂。</span></li>
+        <li style="--i:6">同一个飞书应用能再挂到另一台吗？<span>还挂在另一台上时，新的挂载会被拒绝。</span></li>
+        <li style="--i:7">私聊里随口一说，会变成任务吗？<span>不会。你明确要求时，它才代你建。</span></li>
+        <li style="--i:8">智能体会一直醒着吗？<span>不会。一次做完就停，下一轮要再有需求、私聊、提及或自动任务。</span></li>
+        <li style="--i:9">没绑定机器人，飞书谁来发？<span>由易研代发，并提示尽快绑定。</span></li>
+      </ul>
+      <p class="docs"><a href="https://yiyan.yeahmobi.com/docs/zh">使用说明</a></p>
+    </div>
+        <aside class="think" aria-hidden="true">
+      <svg id="ef672dd0-2e16-4c9d-8107-606b55e40777" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844.67538 595.26155"><circle cx="431.39281" cy="548" r="46" fill="#0071e3"/><path d="M883.86176,743.78487c25.7345-7.72868,53.09381-15.78786,73.50313-34.161,18.23763-16.41813,30.55024-41.48912,22.99475-66.1115-7.54-24.57187-30.12421-40.95629-53.44165-49.10532-13.225-4.62188-27.06087-7.18608-40.89147-9.20037-15.03485-2.18967-30.13615-3.98373-45.23026-5.71012q-91.67724-10.48563-184.04386-12.811c-30.38456-.76525-60.76358-.74682-91.15243-.3057-27.13937.394-55.72215.38417-80.899-11.15051-19.57846-8.96979-37.348-25.28881-42.8033-46.73352-6.29728-24.75467,5.318-49.96382,21.97993-67.892,8.78265-9.45011,19.04731-17.40385,29.63621-24.71743,11.4874-7.93416,23.37539-15.30643,35.52084-22.18813a494.63414,494.63414,0,0,1,74.7667-34.4685c12.74555-4.63445,25.68047-8.63281,38.72759-12.32143,11.017-3.11469,22.06832-6.23382,32.71588-10.47748,20.58349-8.20371,40.161-22.09985,45.39464-44.88142,4.96024-21.59145-3.40305-45.03067-18.065-61.07057-16.96282-18.557-42.53949-26.69181-67.06007-28.008-27.52842-1.47765-54.42246,5.412-80.29678,14.15585-27.59673,9.326-54.59854,20.04924-82.77827,27.60322a556.95783,556.95783,0,0,1-85.19574,15.83655c-14.08227,1.49951-28.59019,3.19273-42.75626,2.04475-11.87246-.96211-23.68426-4.45375-32.43408-12.87964-7.50252-7.22477-11.97184-17.154-10.4353-27.63238.27909-1.90318,3.17022-1.09407,2.89284.79752-1.8704,12.75513,6.79991,24.50863,17.48415,30.5293,12.34817,6.95832,27.37408,6.9678,41.1218,6.172a537.82528,537.82528,0,0,0,88.51452-12.79561c28.59252-6.53059,56.16382-15.86633,83.70391-25.83908,26.15594-9.47153,52.89665-18.71579,80.84009-20.76729,24.24611-1.78007,49.75165,1.75222,70.87426,14.42313,18.56387,11.136,32.21482,29.70722,36.56451,51.01813,4.25044,20.82462-1.63632,41.785-17.4,56.31714-16.32147,15.04633-38.7007,21.47909-59.55655,27.40368-26.45223,7.51437-52.33726,16.29809-77.39248,27.7031a485.82354,485.82354,0,0,0-72.8001,40.92805c-22.24625,15.20228-44.2007,34.33058-51.23658,61.45126-3.27739,12.63313-2.67227,26.03212,2.8116,37.96461,4.87605,10.60993,12.90656,19.53469,22.26169,26.41853,22.32074,16.42443,50.45266,19.79665,77.41421,20.13212,30.28143.37678,60.56382-.64518,90.85508-.148q92.5988,1.51977,184.81863,11.27265,23.108,2.44594,46.15759,5.40711c13.82158,1.776,27.68967,3.54058,41.27849,6.69464,24.16222,5.60822,47.67389,16.39167,62.69178,36.878a61.31938,61.31938,0,0,1,11.94709,30.44593c1.05134,11.52384-1.76985,23.0693-6.98016,33.32083-11.53233,22.69042-33.13363,37.12286-56.07337,46.60471-12.28683,5.0786-25.03167,8.926-37.7516,12.74609-1.853.55651-2.64487-2.338-.79752-2.89283Z" transform="translate(-177.66231 -152.36922)" fill="#f2f2f2"/><circle cx="125.89281" cy="69.5" r="24" fill="#f2f2f2"/><circle cx="292.39281" cy="115" r="24" fill="#f2f2f2"/><circle cx="433.39281" cy="24" r="24" fill="#f2f2f2"/><circle cx="521.39281" cy="126" r="24" fill="#f2f2f2"/><circle cx="402.39281" cy="244" r="24" fill="#f2f2f2"/><circle cx="251.39281" cy="301" r="24" fill="#f2f2f2"/><circle cx="411.39281" cy="390" r="24" fill="#f2f2f2"/><circle cx="583.39281" cy="440" r="24" fill="#f2f2f2"/><circle cx="784.39281" cy="429" r="24" fill="#f2f2f2"/><path d="M604.12763,220.37264c-71.89185.50782-130.75611,58.92987-131.77735,130.81635-.00946.66369-.01381,5.33048-.01324,11.43422a33.74778,33.74778,0,0,0,33.74387,33.746h.00007a33.76855,33.76855,0,0,0,33.76114-33.79775c-.00343-4.15211-.00551-7.02584-.00551-7.20227a64.00037,64.00037,0,1,1,98.52027,53.8794l.01171.01422s-48.02832,30.91956-62.67089,73.33545l.01245.003a94.00389,94.00389,0,0,0-3.87354,26.76794c0,3.72538.21916,36.32138.64261,62.77767a34.78649,34.78649,0,0,0,34.79009,34.22233h.00007a34.79588,34.79588,0,0,0,34.79384-35.01061c-.14706-24.22912-.22661-52.44168-.22661-54.48939,0-26.04473,25.12525-51.99475,45.76367-68.91741,23.76587-19.48694,40.86792-46.04291,47.73706-75.99909a86.7618,86.7618,0,0,0,2.49927-18.8335A132.75,132.75,0,0,0,604.12763,220.37264Z" transform="translate(-177.66231 -152.36922)" fill="#0071e3"/><path d="M1021.147,747.63078H178.853a1.19069,1.19069,0,0,1,0-2.38137h842.294a1.19068,1.19068,0,0,1,0,2.38137Z" transform="translate(-177.66231 -152.36922)" fill="#3f3d56"/><circle cx="628.44885" cy="242.9959" r="30" fill="#2f2e41"/><polygon points="573.012 582.129 560.753 582.129 554.92 534.841 573.015 534.841 573.012 582.129" fill="#a0616a"/><path d="M551.99554,578.62562h23.64387a0,0,0,0,1,0,0v14.88687a0,0,0,0,1,0,0H537.10868a0,0,0,0,1,0,0v0A14.88686,14.88686,0,0,1,551.99554,578.62562Z" fill="#2f2e41"/><polygon points="668.012 582.129 655.753 582.129 649.92 534.841 668.015 534.841 668.012 582.129" fill="#a0616a"/><path d="M646.99554,578.62562h23.64387a0,0,0,0,1,0,0v14.88687a0,0,0,0,1,0,0H632.10868a0,0,0,0,1,0,0v0A14.88686,14.88686,0,0,1,646.99554,578.62562Z" fill="#2f2e41"/><circle cx="623.88979" cy="248.61007" r="24.56103" fill="#a0616a"/><path d="M816.19123,504.7751l10.98975-25.25a31.38253,31.38253,0,0,0-6.94971-35.6,31.87322,31.87322,0,0,0-3.07031-2.67,30.93522,30.93522,0,0,0-18.98975-6.57,32.179,32.179,0,0,0-13.3999,2.98c-.36035.16-.71.33-1.07031.5-.68994.33-1.36963.69-2.02979,1.06a31.67823,31.67823,0,0,0-15.70019,23.88l-4.8501,40.64c-1.21973,3.19-44.73975,118.39-29.51953,206.34a4.46692,4.46692,0,0,0,3.81982,3.67l15.43018,2.1a4.49661,4.49661,0,0,0,5.00976-3.53l25.89014-123.41a3.50323,3.50323,0,0,1,6.79981-.23l36.58007,129.78a4.47129,4.47129,0,0,0,4.31006,3.28,5.12184,5.12184,0,0,0,.87012-.08l18.84961-3.63a4.471,4.471,0,0,0,3.63037-4.81C850.02131,682.3351,835.3011,527.60512,816.19123,504.7751Z" transform="translate(-177.66231 -152.36922)" fill="#2f2e41"/><path d="M706.10166,421.41909A10.05576,10.05576,0,0,0,716.696,432.6225l13.72894,32.99236,10.385-15.3943-14.62937-28.97a10.11027,10.11027,0,0,0-20.07892.16852Z" transform="translate(-177.66231 -152.36922)" fill="#a0616a"/><path d="M800.19025,537.99553a10.05577,10.05577,0,0,0,8.42651-12.91316l28.88533-21.03846-17.39036-6.51224-24.76387,20.97687a10.11028,10.11028,0,0,0,4.84239,19.487Z" transform="translate(-177.66231 -152.36922)" fill="#a0616a"/><path d="M753.10188,487.61024a17.05692,17.05692,0,0,1-3.29834-.32519,16.30539,16.30539,0,0,1-11.94751-9.61621l-19.23438-23.45313a4.50075,4.50075,0,0,1,1.11109-6.68066l13.68432-8.4707a4.50007,4.50007,0,0,1,6.21533,1.49023l13.5564,22.334L779.15022,443.702A9.72146,9.72146,0,0,1,790.46,459.26356l-25.91186,23.63672A16.25271,16.25271,0,0,1,753.10188,487.61024Z" transform="translate(-177.66231 -152.36922)" fill="#2f2e41"/><path d="M823.252,522.8827c-.03515,0-.07055,0-.10571-.001a4.50783,4.50783,0,0,1-3.31079-1.57031l-12.16626-14.19336a4.49979,4.49979,0,0,1,.92041-6.67286l22.78149-15.1875-20.63842-24.8125a9.721,9.721,0,0,1,14.8872-12.18261l25.0835,24.51269a16.52481,16.52481,0,0,1-3.67529,26.94043l-20.50122,21.75391A4.50742,4.50742,0,0,1,823.252,522.8827Z" transform="translate(-177.66231 -152.36922)" fill="#2f2e41"/><path d="M795.30707,470.58358a4.63212,4.63212,0,0,1-.584-.03711,4.46111,4.46111,0,0,1-3.71045-3.06885l-9.14234-28.02929a3.08255,3.08255,0,0,1,1.594-3.72461l.29663-.14014c.269-.12793.5354-.25439.80737-.37549a32.57412,32.57412,0,0,1,13.603-3.023,31.327,31.327,0,0,1,17.16138,5.15674,3.13007,3.13007,0,0,1,.90136,4.29443L799.08393,468.504A4.45513,4.45513,0,0,1,795.30707,470.58358Z" transform="translate(-177.66231 -152.36922)" fill="#e6e6e6"/><circle cx="652.1011" cy="219.78616" r="9.81668" fill="#2f2e41"/><path d="M796.11115,361.36513h0a26,26,0,0,0-26,25.99994v11.00006h13.5293l6.4707-11,1.94141,11h41.05859l-11-11.00006A26,26,0,0,0,796.11115,361.36513Z" transform="translate(-177.66231 -152.36922)" fill="#2f2e41"/><path d="M834.80883,365.43121a15.15,15.15,0,0,1,16.48081-10.39558c6.256,1.04586,11.20228,6.07455,14.14944,11.69107s4.30806,11.90252,6.28935,17.92793,4.79124,12.08362,9.79306,15.984,12.67721,4.9584,17.58966.94607a20.11809,20.11809,0,0,1-37.47706,7.18124c-2.59206-4.61172-3.26121-10.01684-4.02988-15.251s-1.7674-10.6498-4.86211-14.94043-8.88772-7.09293-13.80374-5.13859Z" transform="translate(-177.66231 -152.36922)" fill="#2f2e41"/><path d="M515.60883,380.40755h0a33.748,33.748,0,0,1-33.74414-33.746c-.00049-6.10376.0039-10.77051.01318-11.4342a131.50724,131.50724,0,0,1,15.35889-59.90875,131.80321,131.80321,0,0,0-25.35889,75.90875c-.00928.66369-.01367,5.33044-.01318,11.4342a33.748,33.748,0,0,0,33.74414,33.746h0A33.77281,33.77281,0,0,0,538.09662,371.817,33.62247,33.62247,0,0,1,515.60883,380.40755Z" transform="translate(-177.66231 -152.36922)" fill="#3f3d56"/><path d="M606.415,291.47848a64.00385,64.00385,0,0,1,55.65918,89.413,63.9972,63.9972,0,1,0-107.42578-66.98523A63.87073,63.87073,0,0,1,606.415,291.47848Z" transform="translate(-177.66231 -152.36922)" fill="#3f3d56"/><path d="M616.79682,590.40755h0a34.78682,34.78682,0,0,1-34.79-34.22235c-.42334-26.45629-.64258-59.0523-.64258-62.77765a94.00389,94.00389,0,0,1,3.87354-26.76794l-.01221-.003a95.069,95.069,0,0,1,5.49414-12.70087,110.04745,110.04745,0,0,0-15.49414,28.70087l.01221.003a94.00389,94.00389,0,0,0-3.87354,26.76794c0,3.72535.21924,36.32136.64258,62.77765a34.78682,34.78682,0,0,0,34.79,34.22235h0a34.80287,34.80287,0,0,0,33.40185-25.04846A34.66005,34.66005,0,0,1,616.79682,590.40755Z" transform="translate(-177.66231 -152.36922)" fill="#3f3d56"/><polygon points="126.541 582.585 138.8 582.584 144.633 535.296 126.538 535.297 126.541 582.585" fill="#ffb8b8"/><path d="M301.576,731.45065H340.1067a0,0,0,0,1,0,0v14.88687a0,0,0,0,1,0,0H316.46283A14.88686,14.88686,0,0,1,301.576,731.45066v0A0,0,0,0,1,301.576,731.45065Z" transform="translate(464.05409 1325.40429) rotate(179.99738)" fill="#2f2e41"/><polygon points="82.541 582.585 94.8 582.584 100.633 535.296 82.538 535.297 82.541 582.585" fill="#ffb8b8"/><path d="M257.576,731.45065H296.1067a0,0,0,0,1,0,0v14.88687a0,0,0,0,1,0,0H272.46283A14.88686,14.88686,0,0,1,257.576,731.45066v0A0,0,0,0,1,257.576,731.45065Z" transform="translate(376.05409 1325.4063) rotate(179.99738)" fill="#2f2e41"/><path d="M270.91659,720.41068l-11.975-.62988a4.6735,4.6735,0,0,1-4.41851-4.967l14.31268-158.46594,65.911,17.78562,6.35023-1.73241L321.23868,712.68583a4.69622,4.69622,0,0,1-4.35816,3.94458l-12.9089.60147a4.67413,4.67413,0,0,1-4.93149-4.79557l2.339-84.19641a1.55813,1.55813,0,0,0-3.0832-.36007L275.739,716.69228a4.64568,4.64568,0,0,1-4.56913,3.7255C271.086,720.41778,271.00154,720.41575,270.91659,720.41068Z" transform="translate(-177.66231 -152.36922)" fill="#2f2e41"/><circle cx="128.74202" cy="249.75879" r="24.56103" fill="#ffb8b8"/><path d="M265.51193,474.28693l2.70056,58.26748.97625,21.19852a4.64221,4.64221,0,0,0,3.07432,4.17534l63.336,22.94342a4.47742,4.47742,0,0,0,1.59954.28045,4.64358,4.64358,0,0,0,4.66371-4.7881L339.2657,471.5969A36.93044,36.93044,0,0,0,308.522,435.91974c-.61263-.09345-1.23592-.18695-1.8592-.27006a36.24947,36.24947,0,0,0-29.165,9.44122,37.23612,37.23612,0,0,0-11.9859,29.196Z" transform="translate(-177.66231 -152.36922)" fill="#ccc"/><path d="M365.85452,569.24512a10.06355,10.06355,0,0,1-5.36877-15.22659l-21.478-28.56,18.53424-1.14707,17.55439,27.29693a10.111,10.111,0,0,1-9.24184,17.63673Z" transform="translate(-177.66231 -152.36922)" fill="#ffb8b8"/><path d="M350.75332,548.85022a4.64437,4.64437,0,0,1-2.54106-2.51848L315.854,469.2374a12.4634,12.4634,0,1,1,22.98438-9.64693l32.3582,77.09534a4.679,4.679,0,0,1-2.50048,6.11822l-14.36542,6.029a4.64165,4.64165,0,0,1-3.57741.01724Z" transform="translate(-177.66231 -152.36922)" fill="#ccc"/><path d="M298.50776,546.13086,329.587,486.62205a4.87826,4.87826,0,0,1,6.57494-2.06344l45.11152,23.5601a4.87826,4.87826,0,0,1,2.06343,6.57494l-31.07927,59.50881a4.87827,4.87827,0,0,1-6.57494,2.06344L300.5712,552.7058A4.87826,4.87826,0,0,1,298.50776,546.13086Z" transform="translate(-177.66231 -152.36922)" fill="#3f3d56"/><path d="M319.35062,518.94278a10.06358,10.06358,0,0,0-15.517-4.46026l-29.77845-19.75406-.05061,18.56963L302.2904,529.21a10.111,10.111,0,0,0,17.06022-10.26718Z" transform="translate(-177.66231 -152.36922)" fill="#ffb8b8"/><path d="M281.7006,523.11883l-24.33677-19.27776a17.16326,17.16326,0,0,1-7.82343-27.13518l22.09715-28.95951a10.096,10.096,0,0,1,17.1296,10.28435l-17.48384,28.6,25.694,12.18686a4.67363,4.67363,0,0,1,1.94814,6.71958l-10.37175,16.41406a4.682,4.682,0,0,1-3.16671,2.1111c-.02565.00448-.05149.00846-.0773.0123A4.69555,4.69555,0,0,1,281.7006,523.11883Z" transform="translate(-177.66231 -152.36922)" fill="#ccc"/><path d="M287.84537,418.57447a2.13479,2.13479,0,0,1,1.85636-2.81905,4.93046,4.93046,0,0,1,3.4761,1.71495,13.8334,13.8334,0,0,0,3.07115,2.63711c1.18812.59889,2.79953.51354,3.47685-.62824.63605-1.07221.20023-2.508-.18482-3.75347a36.90711,36.90711,0,0,1-1.62991-9.77c-.11092-3.70032.41115-7.562,2.45972-10.44807,2.64387-3.72475,7.37142-5.13883,11.84544-5.0363s8.87547,1.48362,13.30713,2.35665c1.52992.30139,3.32826.4555,4.35153-.73025,1.08805-1.26082.68844-3.3014.22563-5.00376-1.20094-4.41743-2.475-8.98461-5.26525-12.55224a18.89839,18.89839,0,0,0-12.06081-6.79014,28.93848,28.93848,0,0,0-13.46236,1.52838,36.09628,36.09628,0,0,0-17.68285,12.3186,29.23592,29.23592,0,0,0-5.57809,21.60019,26.66712,26.66712,0,0,0,9.88579,16.85462Z" transform="translate(-177.66231 -152.36922)" fill="#2f2e41"/><path d="M598.92043,735.14922a45.99375,45.99375,0,0,1-17.07033-71.4888,45.99715,45.99715,0,1,0,62.56892,66.464A45.96919,45.96919,0,0,1,598.92043,735.14922Z" transform="translate(-177.66231 -152.36922)" fill="#3f3d56"/></svg>
+    </aside>
+  </div>
+</section>
+
+<section class="slide close showpiece">
+  <div class="hero">
+    <div>
+      <h1>智能体收进组织。<br><span class="w" style="--i:0">提需求</span>、<span class="w" style="--i:1">把事做完</span>、<span class="w" style="--i:2">在飞书里问</span>、<span class="w" style="--i:3">每天该做的事</span>，都从这里接上。</h1>
+      <p class="thanks">谢谢。</p>
+    </div>
+    <aside class="art" aria-hidden="true">
+      <svg id="ee370ff1-147c-4ceb-b530-4ba4072ed128" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800.12205 541.4453"><path d="M931.831,368.72265c-.83984.69-1.68017,1.35-2.54,2H717.15087q-2.37012-.975-4.71973-2a249.80684,249.80684,0,0,1-61.87012-38.52c-12.37011-10.48-23.75-21.3-32-31.44-11.50976-14.15-22.10986-29.57-27.04-47.13995-4.91992-17.57-3.45019-37.71,7.54-52.28a46.79519,46.79519,0,0,1,12.3501-11.31c.79-.5,1.58985-.98,2.40967-1.43,13.18018-7.4,29.81006-9.2,44.65039-5.37,21.25,5.49,38.90967,20.82,51.50977,38.8,12.60009,17.97,20.78027,38.61,28.83984,59.02,8.18018-36.43,32.95019-69.06,66.41016-85.65,33.45019-16.59,75.01025-16.39,107.75,1.58a108.29189,108.29189,0,0,1,27.55029,21.7c.78955.85,1.56006,1.72,2.31982,2.6,15.96973,18.49,25.96,42.17,26.77979,66.59C970.68114,317.33264,956.10106,348.93267,931.831,368.72265Z" transform="translate(-199.93898 -179.27735)" fill="#f2f2f2"/><path d="M725.63085,370.72265h-3c-.03955-.67-.08985-1.33-.1499-2a224.18,224.18,0,0,0-6.56006-38.74,238.8167,238.8167,0,0,0-38.31006-80.46,228.5998,228.5998,0,0,0-65.5-60.46,1.42,1.42,0,0,1-.69971-1.03,1.49571,1.49571,0,0,1,2.21-1.56,2.25584,2.25584,0,0,1,.19971.13,226.457,226.457,0,0,1,40.12012,31.12,240.89806,240.89806,0,0,1,51.71,74.13,233.59238,233.59238,0,0,1,19.82031,76.87C725.53124,369.39263,725.581,370.06268,725.63085,370.72265Z" transform="translate(-199.93898 -179.27735)" fill="#fff"/><path d="M942.85106,219.28265a.18442.18442,0,0,1-.06982.02c-2.18994.4-4.39014.82-6.57031,1.27a296.83934,296.83934,0,0,0-52.33008,15.89,308.80792,308.80792,0,0,0-48.5,25,313.78428,313.78428,0,0,0-43.44971,33.08,307.5251,307.5251,0,0,0-36.99023,40.12,297.483,297.483,0,0,0-22.60987,34.06c-.37988.66-.75,1.33-1.12011,2h-3.42969c.35986-.67.73-1.34,1.10986-2a299.923,299.923,0,0,1,27.98-41.33,310.83961,310.83961,0,0,1,38.31006-39.75,317.8396,317.8396,0,0,1,44.37988-32.28,311.85339,311.85339,0,0,1,49.52-24.16,297.10379,297.10379,0,0,1,51.4502-14.52c.48974-.09.96973-.18,1.46-.27C943.86083,216.07263,944.66112,218.89263,942.85106,219.28265Z" transform="translate(-199.93898 -179.27735)" fill="#fff"/><path d="M397.61864,376.66758c5.33472-10.07067,6.21531-23.18724-.41809-32.45416-3.94861-5.51625-10.114-9.13731-16.5831-11.17974s-13.29352-2.64274-20.05919-3.13909c-6.69738-.49134-13.51391-.88463-20.05622.63013s-12.87936,5.21528-16.06641,11.12621c-5.384,9.98545-.47945,22.78941-4.43391,33.42231-3.629,9.75779-13.95725,15.46248-24.11029,17.76466s-20.7502,2.05718-30.90827,4.337-20.50358,7.93161-24.19689,17.66525c-2.67075,7.03869-1.3438,15.14634,2.17543,21.8015s9.03083,12.04315,14.88123,16.78118c8.72778,7.06833,18.9387,13.122,30.153,13.73469,11.81633.64564,23.37009-4.97924,31.87484-13.20795s14.29474-18.86236,18.92069-29.75469c2.93464-6.91,5.70733-14.34655,11.58833-19.01277,4.32141-3.42878,9.81777-4.93092,15.14811-6.35168l6.03579-1.60878a41.44067,41.44067,0,0,0,25.89412-20.25286Q397.53861,376.81864,397.61864,376.66758Z" transform="translate(-199.93898 -179.27735)" fill="#2f2e41"/><polygon points="150.079 528.665 137.82 528.665 131.987 481.377 150.082 481.377 150.079 528.665" fill="#ffb8b8"/><path d="M129.06244,525.16164h23.64387a0,0,0,0,1,0,0v14.88687a0,0,0,0,1,0,0H114.17558a0,0,0,0,1,0,0v0A14.88686,14.88686,0,0,1,129.06244,525.16164Z" fill="#2f2e41"/><polygon points="252.079 528.665 239.82 528.665 233.987 481.377 252.082 481.377 252.079 528.665" fill="#ffb8b8"/><path d="M231.06244,525.16164h23.64387a0,0,0,0,1,0,0v14.88687a0,0,0,0,1,0,0H216.17558a0,0,0,0,1,0,0v0A14.88686,14.88686,0,0,1,231.06244,525.16164Z" fill="#2f2e41"/><path d="M373.58482,670.35742a4.83433,4.83433,0,0,1-.512-.02749l-49.87738-5.34411a4.69083,4.69083,0,0,1-4.06331-5.75129l44.16249-167.97008A4.71833,4.71833,0,0,1,366.84,487.772l40.968-11.42012a4.722,4.722,0,0,1,4.54861,1.4821c26.34037,29.71022,46.19019,95.57108,61.227,178.585a4.69166,4.69166,0,0,1-4.02183,5.48968l-40.86771,5.21789a4.67848,4.67848,0,0,1-5.17081-3.62687l-19.88367-88.64816a3.64829,3.64829,0,0,0-7.13744.08245l-18.33031,91.651A4.66624,4.66624,0,0,1,373.58482,670.35742Z" transform="translate(-199.93898 -179.27735)" fill="#2f2e41"/><circle cx="166.05906" cy="195.89412" r="24.56103" fill="#ffb8b8"/><path d="M365.31214,491.73677a4.68072,4.68072,0,0,1-4.52138-3.48538L346.015,432.74183a16.77836,16.77836,0,0,1,10.11005-19.96459c11.894-4.64277,23.22577-6.3651,33.68038-5.12119h0c9.29189,1.1075,20.75451,56.11828,19.99615,57.29195l3.66683,10.99972a4.69093,4.69093,0,0,1-3.44212,6.0648l-43.695,9.61228A4.732,4.732,0,0,1,365.31214,491.73677Z" transform="translate(-199.93898 -179.27735)" fill="#ccc"/><path d="M378.55437,548.5036a7.61039,7.61039,0,0,0-7.36811-9.04937l-8.51288-25.67-8.70071,11.03671,9.41789,22.68464a7.65163,7.65163,0,0,0,15.16381.998Z" transform="translate(-199.93898 -179.27735)" fill="#ffb8b8"/><path d="M488.00168,486.81137a7.61039,7.61039,0,0,0-11.385-2.56171L454.061,469.32786l-.02058,14.05386,21.42241,12.01539a7.65163,7.65163,0,0,0,12.53883-8.58574Z" transform="translate(-199.93898 -179.27735)" fill="#ffb8b8"/><path d="M360.7065,536.64362a4.6899,4.6899,0,0,1-4.45394-3.21767l-19.95679-42.21646a24.39872,24.39872,0,0,1-1.23475-7.66906l6-54.87133a12.059,12.059,0,0,1,24.02994-1.45563l-9.17975,62.631,14.64881,38.44a4.68142,4.68142,0,0,1-2.47839,5.225l-5.278,2.63948A4.68456,4.68456,0,0,1,360.7065,536.64362Z" transform="translate(-199.93898 -179.27735)" fill="#ccc"/><path d="M467.29051,492.35386a4.681,4.681,0,0,1-2.115-.50387l-39.68768-20.04705a24.36835,24.36835,0,0,1-6.289-4.56031l-38.73694-38.86239a12.05881,12.05881,0,0,1,15.99239-17.99389l41.96249,46.60271,33.263,21.11994a4.67994,4.67994,0,0,1,1.933,5.45l-1.875,5.59554a4.692,4.692,0,0,1-4.44732,3.19934Z" transform="translate(-199.93898 -179.27735)" fill="#ccc"/><path d="M338.061,362.473a28.60013,28.60013,0,0,0,16.89515,10.63127,29.8702,29.8702,0,0,0,20.06006-2.87413c4.94657-2.67271,8.905-6.68407,12.782-10.63335,1.618-1.64821,3.3414-3.549,3.26-5.79747-.12611-3.48365-4.31416-5.38825-7.90863-6.148a56.43491,56.43491,0,0,0-35.03266,3.93979c-4.88,2.26681-9.96448,6.3679-9.23175,11.46579" transform="translate(-199.93898 -179.27735)" fill="#2f2e41"/><path d="M983.061,368.72265h-482a17.02412,17.02412,0,0,0-17,17v186a17.02411,17.02411,0,0,0,17,17h482a17.0241,17.0241,0,0,0,17-17v-186A17.02411,17.02411,0,0,0,983.061,368.72265Zm15,203a15.01828,15.01828,0,0,1-15,15h-482a15.01828,15.01828,0,0,1-15-15v-186a15.01828,15.01828,0,0,1,15-15h482a15.01828,15.01828,0,0,1,15,15Z" transform="translate(-199.93898 -179.27735)" fill="#3f3d56"/><path d="M588.5747,536.72265a58,58,0,1,1,58-58A58.06566,58.06566,0,0,1,588.5747,536.72265Zm0-114a56,56,0,1,0,56,56A56.06353,56.06353,0,0,0,588.5747,422.72265Z" transform="translate(-199.93898 -179.27735)" fill="#3f3d56"/><path d="M940.04724,441.72265h-231a12.4967,12.4967,0,0,0-12.48,12.01,4.01078,4.01078,0,0,0-.02.49,12.51762,12.51762,0,0,0,12.5,12.5h231a12.5,12.5,0,0,0,0-25Z" transform="translate(-199.93898 -179.27735)" fill="#0071e3"/><path d="M940.04724,490.72265h-231a12.4967,12.4967,0,0,0-12.48,12.01,4.01078,4.01078,0,0,0-.02.49,12.51762,12.51762,0,0,0,12.5,12.5h231a12.5,12.5,0,0,0,0-25Z" transform="translate(-199.93898 -179.27735)" fill="#0071e3"/><path d="M582.10406,504.06438a7.45991,7.45991,0,0,1-4.48864-1.491l-.08027-.06027-16.904-12.94229a7.51006,7.51006,0,1,1,9.13524-11.92273l10.94913,8.39563,25.87453-33.74415a7.50978,7.50978,0,0,1,10.52941-1.38993l-.16087.21843.165-.21525a7.51849,7.51849,0,0,1,1.38994,10.52948L588.07894,501.1335A7.5131,7.5131,0,0,1,582.10406,504.06438Z" transform="translate(-199.93898 -179.27735)" fill="#0071e3"/><path d="M581.939,720.72265h-381a1,1,0,0,1,0-2h381a1,1,0,0,1,0,2Z" transform="translate(-199.93898 -179.27735)" fill="#3f3d56"/><path d="M883.19672,323.67208a198.22844,198.22844,0,0,0-62.84517,1.41695,202.3421,202.3421,0,0,0-59.17277,20.68847,195.19962,195.19962,0,0,0-29.529,19.50926c-1.50813,1.2048.62683,3.31522,2.12132,2.12132a193.80848,193.80848,0,0,1,53.78714-30.23554,199.64709,199.64709,0,0,1,60.06423-12.18517,191.075,191.075,0,0,1,34.77677,1.57754,1.55392,1.55392,0,0,0,1.84518-1.04765,1.50922,1.50922,0,0,0-1.04766-1.84518Z" transform="translate(-199.93898 -179.27735)" fill="#fff"/></svg>
+    </aside>
+  </div>
+</section>
+
+
+<script>
+(() => {
+  const nodes = document.querySelectorAll(".showpiece");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    nodes.forEach((el) => el.classList.add("show"));
+    return;
+  }
+  const seen = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      const el = entry.target;
+      el.classList.remove("show");
+      if (!entry.isIntersecting) return;
+      void el.offsetWidth;
+      el.classList.add("show");
+    });
+  }, { threshold: 0.4 });
+  nodes.forEach((el) => seen.observe(el));
+})();
+</script>
+</body>
+</html>
