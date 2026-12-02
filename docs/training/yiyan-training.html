@@ -283,16 +283,17 @@
       background: var(--hairline);
     }
     @keyframes trail-run { to { transform: translateY(calc(3 * (1.3em + 28px))); } }
-    .quick-pair { grid-template-columns: minmax(0, 1fr) auto; }
+    .pair.quick-pair { grid-template-columns: minmax(0, 1fr) max-content; }
+    .pair.quick-pair > * { min-width: 0; }
     .quick-side {
       display: flex;
       align-items: center;
       gap: 64px;
       width: max-content;
-      transform: translateX(-500px);
+      transform: translateX(clamp(-500px, calc(920px - 55vw), 0px));
     }
-    .quick-side .trail { flex: none; white-space: nowrap; transform: translateX(-200px); }
-    .quick-side .work { width: 280px; flex: none; transform: translateX(100px); }
+    .quick-side .trail { flex: none; white-space: nowrap; transform: translateX(clamp(-200px, calc(360px - 22vw), 0px)); }
+    .quick-side .work { width: clamp(200px, 18vw, 280px); flex: none; transform: translateX(clamp(0px, calc(22vw - 360px), 100px)); }
     .quick-side .work svg { display: block; width: 100%; height: auto; max-height: 46vh; }
     .pair {
       display: grid;
@@ -318,7 +319,7 @@
       grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
       column-gap: 64px;
       align-items: center;
-      padding-right: clamp(140px, 16vw, 280px);
+      padding-right: clamp(24px, calc(18vw - 181px), 280px);
     }
     .pair:not(.quick-pair):not(:has(.duty)):has(> .chat-ill) > :first-child {
       max-width: none;
@@ -753,7 +754,7 @@
       align-items: center;
     }
     .why-board > * { min-width: 0; }
-    .why-board .art { display: flex; align-items: center; justify-content: center; transform: translateX(-120px); }
+    .why-board .art { display: flex; align-items: center; justify-content: center; transform: translateX(clamp(-120px, calc(360px - 18.75vw), 0px)); }
     .why-board .art svg { display: block; width: 100%; height: auto; max-height: 46vh; }
     .pair .duty { display: flex; align-items: center; justify-content: center; transform: translateX(-80px); }
     .pair .duty svg { display: block; width: 100%; height: auto; max-height: 56vh; }
