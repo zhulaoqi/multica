@@ -1,6 +1,7 @@
 # Test profile, Apollo env DEV. Start with PROFILE=test-ali.
 # Meta: http://172.30.10.48:8080. App multica, namespace application.
 # The password is empty. Apollo values with the same keys replace these.
+# Access key: APOLLO_ACCESSKEY_SECRET. Do not put the secret in this file.
 app:
   id: multica
 apollo:

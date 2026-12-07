@@ -2,6 +2,9 @@ package config
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha1"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -84,7 +87,7 @@ func ApplyProfile(profile, dir string) error {
 		return err
 	}
 	if props["apollo.bootstrap.enabled"] == "true" {
-		loaded, fetchErr := fetchApollo(context.Background(), props["apollo.meta"], props["app.id"], props["apollo.bootstrap.namespaces"])
+		loaded, fetchErr := fetchApollo(context.Background(), props["apollo.meta"], props["app.id"], props["apollo.bootstrap.namespaces"], apolloAccessKey(props))
 		if fetchErr != nil && strings.TrimSpace(props["redis.host"]) == "" {
 			return fetchErr
 		}
@@ -224,7 +227,48 @@ type apolloRelease struct {
 	Configurations map[string]string `json:"configurations"`
 }
 
-func fetchApollo(ctx context.Context, meta, appID, namespace string) (map[string]string, error) {
+// apolloAccessKey is the app access key Apollo checks on config pulls.
+// The process environment wins over the profile file. The key is never written back out.
+func apolloAccessKey(props map[string]string) string {
+	for _, key := range []string{"APOLLO_ACCESSKEY_SECRET", "APOLLO_ACCESS_KEY_SECRET"} {
+		if value := strings.TrimSpace(os.Getenv(key)); value != "" {
+			return value
+		}
+	}
+	return strings.TrimSpace(props["apollo.accesskey.secret"])
+}
+
+// apolloSignature is Apollo's access-key header value: Base64(HMAC-SHA1(timestamp + "\n" + pathWithQuery)).
+func apolloSignature(timestamp, pathWithQuery, secret string) string {
+	mac := hmac.New(sha1.New, []byte(secret))
+	_, _ = mac.Write([]byte(timestamp + "\n" + pathWithQuery))
+	return base64.StdEncoding.EncodeToString(mac.Sum(nil))
+}
+
+func signApollo(req *http.Request, appID, secret string) {
+	if strings.TrimSpace(secret) == "" {
+		return
+	}
+	timestamp := strconv.FormatInt(time.Now().UnixMilli(), 10)
+	pathWithQuery := req.URL.EscapedPath()
+	if req.URL.RawQuery != "" {
+		pathWithQuery += "?" + req.URL.RawQuery
+	}
+	req.Header.Set("Timestamp", timestamp)
+	req.Header.Set("Authorization", "Apollo "+appID+":"+apolloSignature(timestamp, pathWithQuery, secret))
+}
+
+func apolloStatusError(kind string, status int, secret string) error {
+	if status == http.StatusUnauthorized {
+		if strings.TrimSpace(secret) == "" {
+			return fmt.Errorf("apollo %s: status 401, access key required", kind)
+		}
+		return fmt.Errorf("apollo %s: status 401, access key rejected", kind)
+	}
+	return fmt.Errorf("apollo %s: status %d", kind, status)
+}
+
+func fetchApollo(ctx context.Context, meta, appID, namespace, secret string) (map[string]string, error) {
 	meta = strings.TrimRight(strings.TrimSpace(meta), "/")
 	appID = strings.TrimSpace(appID)
 	namespace = strings.TrimSpace(namespace)
@@ -237,6 +281,7 @@ func fetchApollo(ctx context.Context, meta, appID, namespace string) (map[string
 	if err != nil {
 		return nil, err
 	}
+	signApollo(req, appID, secret)
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("apollo meta: %w", err)
@@ -247,7 +292,7 @@ func fetchApollo(ctx context.Context, meta, appID, namespace string) (map[string
 		return nil, err
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("apollo meta: status %d", resp.StatusCode)
+		return nil, apolloStatusError("meta", resp.StatusCode, secret)
 	}
 	var services []apolloService
 	if err := json.Unmarshal(body, &services); err != nil {
@@ -261,6 +306,7 @@ func fetchApollo(ctx context.Context, meta, appID, namespace string) (map[string
 	if err != nil {
 		return nil, err
 	}
+	signApollo(cfgReq, appID, secret)
 	cfgResp, err := client.Do(cfgReq)
 	if err != nil {
 		return nil, fmt.Errorf("apollo config: %w", err)
@@ -271,7 +317,7 @@ func fetchApollo(ctx context.Context, meta, appID, namespace string) (map[string
 		return nil, err
 	}
 	if cfgResp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("apollo config: status %d", cfgResp.StatusCode)
+		return nil, apolloStatusError("config", cfgResp.StatusCode, secret)
 	}
 	var release apolloRelease
 	if err := json.Unmarshal(cfgBody, &release); err != nil {

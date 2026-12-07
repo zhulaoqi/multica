@@ -1,6 +1,7 @@
 # Production profile, Apollo env PRO. Start with PROFILE=prod-ali.
 # Meta: http://confcenter.spellso.com. App multica, namespace application.
 # Redis and other secrets stay in Apollo. This file has no host or password.
+# Access key: APOLLO_ACCESSKEY_SECRET. Do not put the secret in this file.
 app:
   id: multica
 apollo:

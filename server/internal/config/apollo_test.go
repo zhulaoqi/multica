@@ -1,11 +1,15 @@
 package config
 
 import (
+	"crypto/hmac"
+	"crypto/sha1"
+	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -139,6 +143,105 @@ func TestApplyProfileCopiesOperatorKeysFromApollo(t *testing.T) {
 	if got := os.Getenv("S3_BUCKET"); got != "uploads" {
 		t.Fatalf("S3_BUCKET = %q", got)
 	}
+}
+
+func TestApolloSignatureMatchesAccessKey(t *testing.T) {
+	const timestamp = "1700000000000"
+	const path = "/configs/multica/default/application"
+	const secret = "top-secret"
+	mac := hmac.New(sha1.New, []byte(secret))
+	_, _ = mac.Write([]byte(timestamp + "\n" + path))
+	want := base64.StdEncoding.EncodeToString(mac.Sum(nil))
+	if got := apolloSignature(timestamp, path, secret); got != want {
+		t.Fatalf("signature = %q, want %q", got, want)
+	}
+}
+
+func TestApplyProfileSignsApolloRequests(t *testing.T) {
+	const secret = "top-secret"
+	t.Setenv("APOLLO_ACCESSKEY_SECRET", secret)
+	t.Setenv("APOLLO_ACCESS_KEY_SECRET", "")
+	var seen []string
+	configService := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, r.URL.EscapedPath()+" "+r.Header.Get("Authorization"))
+		if !validApolloAuth(r, "multica", secret) {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		_, _ = w.Write([]byte(`{"configurations":{"redis.host":"10.2.2.2","redis.port":"6379","redis.db":"0"}}`))
+	}))
+	defer configService.Close()
+	meta := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, r.URL.EscapedPath()+" "+r.Header.Get("Authorization"))
+		if !validApolloAuth(r, "multica", secret) {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		_, _ = w.Write([]byte(`[{"homepageUrl":"` + configService.URL + `"}]`))
+	}))
+	defer meta.Close()
+
+	dir := t.TempDir()
+	body := "app:\n  id: multica\napollo:\n  meta: " + meta.URL + "\n  bootstrap:\n    enabled: true\n    namespaces: application\nredis:\n  host: 172.30.11.78\n  port: 6379\n  db: 0\n"
+	if err := os.WriteFile(filepath.Join(dir, "application-test-ali.yml"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("REDIS_URL", "")
+	if err := ApplyProfile("test-ali", dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := os.Getenv("REDIS_URL"); got != "redis://10.2.2.2:6379/0" {
+		t.Fatalf("REDIS_URL = %q, requests %v", got, seen)
+	}
+	if len(seen) != 2 || !strings.HasPrefix(seen[0], "/services/config Apollo multica:") || !strings.HasPrefix(seen[1], "/configs/multica/default/application Apollo multica:") {
+		t.Fatalf("requests = %v", seen)
+	}
+}
+
+func TestApplyProfileUsesFileAccessKey(t *testing.T) {
+	t.Setenv("APOLLO_ACCESSKEY_SECRET", "")
+	t.Setenv("APOLLO_ACCESS_KEY_SECRET", "")
+	configService := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !validApolloAuth(r, "multica", "file-secret") {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		_, _ = w.Write([]byte(`{"configurations":{"redis.host":"10.3.3.3","redis.port":"6379","redis.db":"0"}}`))
+	}))
+	defer configService.Close()
+	meta := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !validApolloAuth(r, "multica", "file-secret") {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		_, _ = w.Write([]byte(`[{"homepageUrl":"` + configService.URL + `"}]`))
+	}))
+	defer meta.Close()
+	dir := t.TempDir()
+	body := "app:\n  id: multica\napollo:\n  meta: " + meta.URL + "\n  accesskey:\n    secret: file-secret\n  bootstrap:\n    enabled: true\n    namespaces: application\nredis:\n  host: 172.30.11.78\n  port: 6379\n  db: 0\n"
+	if err := os.WriteFile(filepath.Join(dir, "application-test-ali.yml"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("REDIS_URL", "")
+	if err := ApplyProfile("test-ali", dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := os.Getenv("REDIS_URL"); got != "redis://10.3.3.3:6379/0" {
+		t.Fatalf("REDIS_URL = %q", got)
+	}
+}
+
+func validApolloAuth(r *http.Request, appID, secret string) bool {
+	timestamp := r.Header.Get("Timestamp")
+	authorization := r.Header.Get("Authorization")
+	if timestamp == "" || authorization == "" {
+		return false
+	}
+	path := r.URL.EscapedPath()
+	if r.URL.RawQuery != "" {
+		path += "?" + r.URL.RawQuery
+	}
+	return authorization == "Apollo "+appID+":"+apolloSignature(timestamp, path, secret)
 }
 
 func TestEmptyProfileSkipsApollo(t *testing.T) {
