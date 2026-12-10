@@ -99,10 +99,12 @@ function mergeQuestionnaire(
  * Three exit shapes feed onComplete:
  *   - Skip-existing (Welcome): completeOnboarding marks onboarded; navigate
  *     to the existing workspace's issue list.
- *   - Runtime-skipped (no runtime on Step 3): create one install-runtime guide
- *     issue assigned to the member, mark onboarding complete, and open that
- *     issue. Once a runtime appears, the Runtimes page offers the same Mika
- *     bootstrap used by the connected path.
+ *   - Runtime-skipped (no runtime on Step 3): create one unassigned
+ *     install-runtime guide issue, mark onboarding complete, and open that
+ *     issue. A member assignment is refused until the person has a primary
+ *     agent, which this exit exists because they do not. Once a runtime
+ *     appears, the Runtimes page offers the same Mika bootstrap used by the
+ *     connected path.
  *   - Runtime-connected: create or repair the workspace's Mika on the selected
  *     runtime, start one hidden onboarding kickoff, mark onboarding complete,
  *     and open Mika's real chat. No fixed specialist team is created.
@@ -313,8 +315,6 @@ export function OnboardingFlow({
               description: INSTALL_RUNTIME_ISSUE_BODY[contentLang],
               status: "in_progress",
               priority: "high",
-              assignee_type: "member",
-              assignee_id: user.id,
             },
             workspace.slug,
           );
@@ -350,7 +350,7 @@ export function OnboardingFlow({
       }
       onComplete(workspace, { kind: "issue", issueId });
     },
-    [answers, bootstrapMika, i18n.language, workspace, onComplete, t, user.id],
+    [answers, bootstrapMika, i18n.language, workspace, onComplete, t],
   );
 
   const handleBack = useCallback((from: OnboardingStep) => {
