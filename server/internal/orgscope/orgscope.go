@@ -54,6 +54,40 @@ func LeadsAny(units []db.ListOrgUnitsRow, userID pgtype.UUID) bool {
 	return false
 }
 
+// LedSubtree returns every unit below a unit the user leads directly (or the
+// led unit itself). Nil when the user leads nothing.
+func LedSubtree(units []db.ListOrgUnitsRow, userID pgtype.UUID) map[pgtype.UUID]bool {
+	if !userID.Valid {
+		return nil
+	}
+	children := make(map[pgtype.UUID][]pgtype.UUID, len(units))
+	for _, unit := range units {
+		if unit.ParentID.Valid {
+			children[unit.ParentID] = append(children[unit.ParentID], unit.ID)
+		}
+	}
+	led := make(map[pgtype.UUID]bool)
+	var addSubtree func(pgtype.UUID)
+	addSubtree = func(id pgtype.UUID) {
+		if led[id] {
+			return
+		}
+		led[id] = true
+		for _, child := range children[id] {
+			addSubtree(child)
+		}
+	}
+	for _, unit := range units {
+		if unit.LeadUserID == userID {
+			addSubtree(unit.ID)
+		}
+	}
+	if len(led) == 0 {
+		return nil
+	}
+	return led
+}
+
 // Visible narrows the tree for callers without workspace management: they see
 // their own department and the departments they lead, each with its
 // descendants. Ancestors stay out: a member should read "my department" as the
@@ -63,10 +97,10 @@ func Visible(units []db.ListOrgUnitsRow, ownUnitID, userID pgtype.UUID, admin bo
 	if admin {
 		return nil
 	}
-	byID := make(map[pgtype.UUID]db.ListOrgUnitsRow, len(units))
+	byID := make(map[pgtype.UUID]bool, len(units))
 	children := make(map[pgtype.UUID][]pgtype.UUID, len(units))
 	for _, unit := range units {
-		byID[unit.ID] = unit
+		byID[unit.ID] = true
 		if unit.ParentID.Valid {
 			children[unit.ParentID] = append(children[unit.ParentID], unit.ID)
 		}
@@ -74,10 +108,7 @@ func Visible(units []db.ListOrgUnitsRow, ownUnitID, userID pgtype.UUID, admin bo
 	visible := make(map[pgtype.UUID]bool, len(units))
 	var addSubtree func(pgtype.UUID)
 	addSubtree = func(id pgtype.UUID) {
-		if !id.Valid || visible[id] {
-			return
-		}
-		if _, ok := byID[id]; !ok {
+		if !id.Valid || visible[id] || !byID[id] {
 			return
 		}
 		visible[id] = true
@@ -85,8 +116,9 @@ func Visible(units []db.ListOrgUnitsRow, ownUnitID, userID pgtype.UUID, admin bo
 			addSubtree(child)
 		}
 	}
+	addSubtree(ownUnitID)
 	for _, unit := range units {
-		if unit.ID == ownUnitID || Leads(units, userID, unit.ID) {
+		if unit.LeadUserID == userID {
 			addSubtree(unit.ID)
 		}
 	}

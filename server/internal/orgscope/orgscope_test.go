@@ -163,6 +163,25 @@ func TestVisible(t *testing.T) {
 	}
 }
 
+func TestLedSubtree(t *testing.T) {
+	units := append(fixtures(t), unit(t, "66666666-6666-6666-6666-666666666666", leafID, otherID))
+	got := LedSubtree(units, uuid(t, leadID))
+	for _, id := range []string{rootID, childID, leafID, sibling, "66666666-6666-6666-6666-666666666666"} {
+		if !got[uuid(t, id)] {
+			t.Fatalf("unit %s should belong to a led subtree: %v", id, got)
+		}
+	}
+	if got[uuid(t, otherTop)] {
+		t.Fatal("a led unit's parent should not belong to its subtree")
+	}
+	if LedSubtree(units, uuid(t, "cccccccc-cccc-cccc-cccc-cccccccccccc")) != nil {
+		t.Fatal("someone who leads nothing should have no led subtree")
+	}
+	if LedSubtree(units, pgtype.UUID{}) != nil {
+		t.Fatal("empty user should have no led subtree")
+	}
+}
+
 func TestSubtreeAndAncestors(t *testing.T) {
 	units := fixtures(t)
 	subtree := Subtree(units, uuid(t, childID))

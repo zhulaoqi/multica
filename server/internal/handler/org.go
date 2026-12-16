@@ -1182,32 +1182,26 @@ func (h *Handler) orgAccess(w http.ResponseWriter, r *http.Request) (orgAccess, 
 		writeError(w, http.StatusNotFound, "workspace not found")
 		return orgAccess{}, false
 	}
+	access, accessErr := h.workspaceAccess(r, uuidToString(member.UserID), workspaceID)
+	implicitLead := accessErr == nil && access.Implicit()
 	var units []db.ListOrgUnitsRow
-	if ws.OrgUnitID.Valid {
-		units, err = workspaceaccess.SubtreeUnits(r.Context(), h.Queries, wsUUID)
-	} else {
-		units, err = h.Queries.ListOrgUnits(r.Context(), wsUUID)
+	if ws.OrgUnitID.Valid && implicitLead {
+		// A lead above the owning department covers their own department's
+		// subtree: projects below them and their own team, not only the
+		// department that happens to own this project.
+		units, err = h.ledOrgUnits(r.Context(), member.UserID)
+	}
+	if units == nil && err == nil {
+		if ws.OrgUnitID.Valid {
+			units, err = workspaceaccess.SubtreeUnits(r.Context(), h.Queries, wsUUID)
+		} else {
+			units, err = h.Queries.ListOrgUnits(r.Context(), wsUUID)
+		}
 	}
 	if err != nil {
 		slog.Error("list org units failed", append(logger.RequestAttrs(r), "error", err)...)
 		writeError(w, http.StatusInternalServerError, "could not list organisation units")
 		return orgAccess{}, false
-	}
-	access, accessErr := h.workspaceAccess(r, uuidToString(member.UserID), workspaceID)
-	implicitLead := accessErr == nil && access.Implicit()
-	if implicitLead && ws.OrgUnitID.Valid {
-		// A lead above the owning department covers their own department's
-		// subtree: projects below them and their own team, not only the
-		// department that happens to own this project.
-		led, err := h.ledOrgUnits(r.Context(), member.UserID)
-		if err != nil {
-			slog.Error("list led org units failed", append(logger.RequestAttrs(r), "error", err)...)
-			writeError(w, http.StatusInternalServerError, "could not list organisation units")
-			return orgAccess{}, false
-		}
-		if len(led) > 0 {
-			units = led
-		}
 	}
 	return orgAccess{
 		wsUUID: wsUUID,
@@ -1239,9 +1233,13 @@ func (h *Handler) ledOrgUnits(ctx context.Context, userID pgtype.UUID) ([]db.Lis
 	if err != nil {
 		return nil, err
 	}
-	led := make([]db.ListOrgUnitsRow, 0, len(all))
+	ledIDs := orgscope.LedSubtree(all, userID)
+	if len(ledIDs) == 0 {
+		return nil, nil
+	}
+	led := make([]db.ListOrgUnitsRow, 0, len(ledIDs))
 	for _, unit := range all {
-		if orgscope.Leads(all, userID, unit.ID) {
+		if ledIDs[unit.ID] {
 			led = append(led, unit)
 		}
 	}
