@@ -95,5 +95,7 @@
   "retry": "重試",
   "sync_status_unavailable": "讀取飛書同步狀態失敗，仍可嘗試同步。",
   "not_in_project": "未加入專案",
-  "add_to_project": "加入專案"
+  "add_to_project": "加入專案",
+  "projects": "專案",
+  "open_project": "開啟"
 }

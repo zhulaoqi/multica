@@ -4,6 +4,7 @@ import type { Agent, MemberRole, MemberWithUser } from "@multica/core/types";
 import { useAuthStore } from "@multica/core/auth";
 import { useCurrentWorkspace, useWorkspacePaths } from "@multica/core/paths";
 import { Badge } from "@multica/ui/components/ui/badge";
+import { Button } from "@multica/ui/components/ui/button";
 import { Crown, FolderKanban } from "@multica/ui/icons";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { IntroArtCard, IntroArtConnector } from "../../layout/feature-intro";
@@ -27,10 +28,17 @@ export function ProjectTeamRoster({
   members,
   agents,
   search,
+  notInProjectIds,
+  canAddToProject = false,
+  onAddToProject,
 }: {
   members: readonly MemberWithUser[];
   agents: readonly Agent[];
   search: string;
+  /** Department colleagues from the org roster who have not joined the project. */
+  notInProjectIds?: ReadonlySet<string>;
+  canAddToProject?: boolean;
+  onAddToProject?: (userId: string) => void | Promise<void>;
 }) {
   const { t } = useT("agents");
   const { t: tLayout } = useT("layout");
@@ -107,6 +115,9 @@ export function ProjectTeamRoster({
                   key={member.user_id}
                   member={member}
                   agents={agentsByOwner.get(member.user_id) ?? []}
+                  inProject={!notInProjectIds?.has(member.user_id)}
+                  canAddToProject={canAddToProject}
+                  onAddToProject={onAddToProject}
                 />
               ))}
             </Branch>
@@ -126,12 +137,19 @@ export function ProjectTeamRoster({
 function MemberCard({
   member,
   agents,
+  inProject = true,
+  canAddToProject = false,
+  onAddToProject,
 }: {
   member: MemberWithUser;
   agents: readonly Agent[];
+  inProject?: boolean;
+  canAddToProject?: boolean;
+  onAddToProject?: (userId: string) => void | Promise<void>;
 }) {
   const { t } = useT("agents");
   const { t: tMembers } = useT("members");
+  const { t: tOrg } = useT("org");
   const p = useWorkspacePaths();
   const myUserId = useAuthStore((s) => s.user?.id);
   const owned = [...agents].sort(
@@ -148,24 +166,36 @@ function MemberCard({
           size="sm"
           enableHoverCard
         />
-        <AppLink
-          href={p.memberDetail(member.user_id)}
-          className="min-w-0 flex-1 truncate text-body font-medium hover:underline"
-        >
-          {member.name}
-        </AppLink>
+        {inProject ? (
+          <AppLink
+            href={p.memberDetail(member.user_id)}
+            className="min-w-0 flex-1 truncate text-body font-medium hover:underline"
+          >
+            {member.name}
+          </AppLink>
+        ) : (
+          <span className="min-w-0 flex-1 truncate text-body font-medium">
+            {member.name}
+          </span>
+        )}
         {member.user_id === myUserId && (
           <Badge variant="secondary" className="shrink-0">
             {t(($) => $.row.you)}
           </Badge>
         )}
-        <Badge variant="secondary" className="shrink-0">
-          {member.role === "owner"
-            ? tMembers(($) => $.role.owner)
-            : member.role === "admin"
-              ? tMembers(($) => $.role.admin)
-              : tMembers(($) => $.role.member)}
-        </Badge>
+        {inProject ? (
+          <Badge variant="secondary" className="shrink-0">
+            {member.role === "owner"
+              ? tMembers(($) => $.role.owner)
+              : member.role === "admin"
+                ? tMembers(($) => $.role.admin)
+                : tMembers(($) => $.role.member)}
+          </Badge>
+        ) : (
+          <Badge variant="secondary" className="shrink-0">
+            {tOrg(($) => $.not_in_project)}
+          </Badge>
+        )}
       </div>
       <div className="truncate text-caption text-muted-foreground">
         {member.email}
@@ -193,6 +223,16 @@ function MemberCard({
             {t(($) => $.page.no_agent)}
           </span>
         )}
+        {!inProject && canAddToProject && onAddToProject ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 self-start px-2 text-caption"
+            onClick={() => void onAddToProject(member.user_id)}
+          >
+            {tOrg(($) => $.add_to_project)}
+          </Button>
+        ) : null}
       </div>
     </IntroArtCard>
   );

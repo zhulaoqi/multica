@@ -55,6 +55,7 @@ const apiState = vi.hoisted(() => ({
     agents: [],
     members: [],
     squads: [],
+    projects: [],
     can_manage: false,
     my_unit_id: "",
   }),
@@ -368,6 +369,7 @@ function makeOrgTree({
     agents,
     members,
     squads: [],
+    projects: [],
     can_manage: true,
     my_unit_id: "unit-aihub",
   };

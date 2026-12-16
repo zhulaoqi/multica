@@ -34,7 +34,14 @@ const mocks = vi.hoisted(() => ({
   // behavior (all agents visible) is what most tests here pin.
   orgTree: {
     units: [] as Array<{ id: string; can_manage: boolean }>,
-    members: [] as Array<{ user_id: string; unit_id: string }>,
+    members: [] as Array<{
+      user_id: string;
+      unit_id: string;
+      name?: string;
+      email?: string;
+      avatar_url?: string | null;
+      in_project?: boolean;
+    }>,
   },
   activity: {
     byAgent: new Map<string, AgentActivity>(),
@@ -136,7 +143,7 @@ vi.mock("@multica/core/agents/stores", () => ({
 }));
 
 vi.mock("@multica/core/api", () => ({
-  api: { archiveAgent: vi.fn(), restoreAgent: vi.fn() },
+  api: { archiveAgent: vi.fn(), restoreAgent: vi.fn(), addProjectMember: vi.fn() },
 }));
 
 vi.mock("@multica/core/auth", () => ({
@@ -177,7 +184,11 @@ vi.mock("@multica/core/workspace/queries", () => ({
   agentListOptions: () => ({ queryKey: ["agents"] }),
   memberListOptions: () => ({ queryKey: ["members"] }),
   orgTreeOptions: () => ({ queryKey: ["org"] }),
-  workspaceKeys: { agents: (wsId: string) => ["agents", wsId] },
+  workspaceKeys: {
+    agents: (wsId: string) => ["agents", wsId],
+    members: (wsId: string) => ["members", wsId],
+    org: (wsId: string) => ["org", wsId],
+  },
 }));
 
 vi.mock("@multica/core/runtimes", () => ({
@@ -658,6 +669,25 @@ describe("AgentsPage team scope", () => {
     expect(within(roster).getByText("Alpha Agent")).toBeInTheDocument();
     expect(within(roster).getByText("Team Agent")).toBeInTheDocument();
     expect(screen.queryByTestId("team-tree")).not.toBeInTheDocument();
+  });
+
+  it("shows the department roster in a project's team, marking colleagues outside it", () => {
+    renderAsLead();
+    mocks.isProject = true;
+    mocks.members = [
+      { user_id: "user-1", role: "owner", name: "Ada", email: "ada@example.com" },
+    ];
+    mocks.orgTree.members = [
+      { user_id: "user-1", unit_id: "dept-1", name: "Ada", email: "ada@example.com", in_project: true },
+      { user_id: "user-9", unit_id: "dept-1", name: "Dan", email: "dan@example.com", in_project: false },
+    ];
+    mocks.viewState.scopeTouched = false;
+
+    renderPage();
+
+    const roster = screen.getByTestId("project-team-roster");
+    expect(within(roster).getByText("Dan")).toBeInTheDocument();
+    expect(within(roster).getByText("Not in project")).toBeInTheDocument();
   });
 
   it("drops a selection made elsewhere when the project roster opens", async () => {

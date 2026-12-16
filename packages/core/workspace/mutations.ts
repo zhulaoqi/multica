@@ -36,6 +36,10 @@ export function useCreateWorkspace() {
     // is pure navigation now — no imperative store writes needed.
     onSuccess: (newWs) => {
       qc.setQueryData(workspaceKeys.list(), (old: Workspace[] = []) => [...old, newWs]);
+      // The org page lists a department's project workspaces.
+      void qc.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === "workspaces" && query.queryKey[2] === "org",
+      });
     },
     // A failed create should not have changed server state, but invalidate the
     // list once to reconcile ambiguous transport failures where the server may

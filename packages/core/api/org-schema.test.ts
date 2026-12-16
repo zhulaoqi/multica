@@ -13,6 +13,7 @@ describe("org tree wire compatibility", () => {
     });
 
     expect(parsed.squads).toEqual([]);
+    expect(parsed.projects).toEqual([]);
     expect(parsed.my_unit_id).toBe("");
     expect(parsed.agents[0]?.status).toBe("");
   });
@@ -60,6 +61,19 @@ describe("org tree wire compatibility", () => {
       members: [],
     });
     expect(parsed.units[0]?.intake_sources.map((source) => source.type)).toEqual(["user", "org_unit", "user"]);
+  });
+
+  it("keeps department project workspaces", () => {
+    const parsed = OrgTreeSchema.parse({
+      units: [{ id: "dept-1", name: "研发中心" }],
+      agents: [],
+      members: [],
+      projects: [{ id: "proj-1", name: "IDP", slug: "idp", org_unit_id: "dept-1" }],
+    });
+
+    expect(parsed.projects).toEqual([
+      { id: "proj-1", name: "IDP", slug: "idp", org_unit_id: "dept-1" },
+    ]);
   });
 
   it("falls back to an empty tree on malformed payloads", () => {

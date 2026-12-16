@@ -80,6 +80,7 @@ function tree(overrides: Partial<OrgTree> = {}): OrgTree {
     agents: [{ ...baseAgent, id: "agent-1", name: "Reviewer", unit_id: "dept-child", status: "idle" }],
     members: [{ ...baseOrgMember, user_id: "u-ada", unit_id: "dept-child", name: "Ada", email: "ada@example.com" }],
     squads: [],
+    projects: [],
     can_manage: true,
     my_unit_id: "",
     ...overrides,
@@ -379,6 +380,21 @@ describe("OrgPage admin actions", () => {
     expect(screen.getByText("Ada")).toBeInTheDocument();
     expect(screen.getByText("Reviewer")).toBeInTheDocument();
     expect(screen.getAllByText("Engineering/Payments").length).toBeGreaterThan(0);
+  });
+
+  it("links a department to its project workspaces", () => {
+    renderPage(tree({
+      projects: [
+        { id: "proj-idp", name: "IDP", slug: "idp", org_unit_id: "dept-child" },
+        { id: "proj-other", name: "Other", slug: "other", org_unit_id: "dept-root" },
+      ],
+    }));
+
+    selectUnit("Payments");
+
+    const link = screen.getByRole("link", { name: /IDP/ });
+    expect(link).toHaveAttribute("href", "/idp/issues");
+    expect(screen.queryByRole("link", { name: /Other/ })).not.toBeInTheDocument();
   });
 
   it("syncs the department squad from its header card", async () => {

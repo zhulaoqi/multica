@@ -251,6 +251,7 @@ beforeEach(() => {
     agents: [],
     members: [],
     squads: [],
+    projects: [],
     can_manage: false,
     my_unit_id: "",
   });

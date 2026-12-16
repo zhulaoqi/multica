@@ -96,5 +96,7 @@
   "retry": "Réessayer",
   "sync_status_unavailable": "Impossible de lire l’état de synchronisation Feishu. Vous pouvez tout de même lancer une synchronisation.",
   "not_in_project": "Hors du projet",
-  "add_to_project": "Ajouter au projet"
+  "add_to_project": "Ajouter au projet",
+  "projects": "Projets",
+  "open_project": "Ouvrir"
 }

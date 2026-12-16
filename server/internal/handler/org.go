@@ -88,12 +88,23 @@ type orgMemberResponse struct {
 	InProject bool `json:"in_project"`
 }
 
+// orgProjectResponse is a project workspace owned by a department, so the org
+// view can link a department to its projects. Only projects the caller may
+// access are returned.
+type orgProjectResponse struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Slug      string `json:"slug"`
+	OrgUnitID string `json:"org_unit_id"`
+}
+
 type orgTreeResponse struct {
-	Units     []orgUnitResponse   `json:"units"`
-	Agents    []orgAgentResponse  `json:"agents"`
-	Members   []orgMemberResponse `json:"members"`
-	Squads    []orgSquadResponse  `json:"squads"`
-	CanManage bool                `json:"can_manage"`
+	Units     []orgUnitResponse    `json:"units"`
+	Agents    []orgAgentResponse   `json:"agents"`
+	Members   []orgMemberResponse  `json:"members"`
+	Squads    []orgSquadResponse   `json:"squads"`
+	Projects  []orgProjectResponse `json:"projects"`
+	CanManage bool                 `json:"can_manage"`
 	// MyUnitID is the requester's own unit, so a member who cannot manage
 	// anything still lands on their department instead of an empty tree.
 	MyUnitID string `json:"my_unit_id"`
@@ -199,10 +210,12 @@ func (h *Handler) ListOrgUnits(w http.ResponseWriter, r *http.Request) {
 			invitedSquads[uuidToString(squad.ID)] = struct{}{}
 		}
 	}
+	includedUnits := make(map[pgtype.UUID]bool, len(resp.Units))
 	for _, unit := range access.units {
 		if visible != nil && !visible[unit.ID] {
 			continue
 		}
+		includedUnits[unit.ID] = true
 		resp.Units = append(resp.Units, orgUnitResponse{
 			ID:          uuidToString(unit.ID),
 			ParentID:    uuidToString(unit.ParentID),
@@ -278,7 +291,61 @@ func (h *Handler) ListOrgUnits(w http.ResponseWriter, r *http.Request) {
 			BlockedIssues: squad.BlockedIssues,
 		})
 	}
+	projects, err := h.listOrgProjects(r.Context(), access, includedUnits)
+	if err != nil {
+		slog.Error("list org projects failed", append(logger.RequestAttrs(r), "error", err)...)
+		writeError(w, http.StatusInternalServerError, "could not list department projects")
+		return
+	}
+	resp.Projects = projects
 	writeJSON(w, http.StatusOK, resp)
+}
+
+// listOrgProjects lists the project workspaces owned by the departments the
+// caller can see. Non-operators reuse ListWorkspaces, so a project appears only
+// where the caller is a member or leads the owning department or one of its
+// ancestors. The workspace being viewed is left out.
+func (h *Handler) listOrgProjects(
+	ctx context.Context,
+	access orgAccess,
+	includedUnits map[pgtype.UUID]bool,
+) ([]orgProjectResponse, error) {
+	out := make([]orgProjectResponse, 0)
+	if access.admin {
+		projects, err := h.Queries.ListDepartmentProjects(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, project := range projects {
+			if project.ID == access.wsUUID || !includedUnits[project.OrgUnitID] {
+				continue
+			}
+			out = append(out, orgProjectResponse{
+				ID:        uuidToString(project.ID),
+				Name:      project.Name,
+				Slug:      project.Slug,
+				OrgUnitID: uuidToString(project.OrgUnitID),
+			})
+		}
+	} else {
+		workspaces, err := h.Queries.ListWorkspaces(ctx, access.userID)
+		if err != nil {
+			return nil, err
+		}
+		for _, ws := range workspaces {
+			if ws.ID == access.wsUUID || ws.IsOrganization || !ws.OrgUnitID.Valid || !includedUnits[ws.OrgUnitID] {
+				continue
+			}
+			out = append(out, orgProjectResponse{
+				ID:        uuidToString(ws.ID),
+				Name:      ws.Name,
+				Slug:      ws.Slug,
+				OrgUnitID: uuidToString(ws.OrgUnitID),
+			})
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
 }
 
 // listProjectOrganizationMembers merges the organization roster inside the

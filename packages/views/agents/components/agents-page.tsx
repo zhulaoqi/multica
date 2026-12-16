@@ -6,7 +6,7 @@ import {
   Bot,
   Lock,
 } from "@multica/ui/icons";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   Agent,
   AgentRuntime,
@@ -31,12 +31,15 @@ import {
   type AgentSortField,
 } from "@multica/core/agents/stores";
 import { useAuthStore } from "@multica/core/auth";
+import { api } from "@multica/core/api";
+import { useCurrentMember } from "@multica/core/permissions";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useWorkspacePaths } from "@multica/core/paths";
 import {
   agentListOptions,
   memberListOptions,
   orgTreeOptions,
+  workspaceKeys,
 } from "@multica/core/workspace/queries";
 import { useOrganizationContext } from "@multica/core/workspace/hooks";
 import { runtimeDisplayLabel, runtimeListOptions } from "@multica/core/runtimes";
@@ -401,6 +404,8 @@ export function AgentsPage(_props: AgentsPageProps = {}) {
   // The org tree carries can_manage, which decides whether the caller may
   // open the full agent list or only sees their own.
   const { data: orgTree } = useQuery(orgTreeOptions(wsId));
+  const queryClient = useQueryClient();
+  const { isManager } = useCurrentMember(wsId);
   const { data: runCountsRaw = [], isPending: runCountsPending } = useQuery(
     agentRunCounts30dOptions(wsId),
   );
@@ -446,6 +451,49 @@ export function AgentsPage(_props: AgentsPageProps = {}) {
     for (const mem of members) m.set(mem.user_id, mem);
     return m;
   }, [members]);
+
+  // A project's "My team" also lists the owning department's roster from the
+  // org tree, so a lead sees colleagues who have not joined the project yet
+  // and can pull them in.
+  const rosterMembers = useMemo<MemberWithUser[]>(() => {
+    if (!isProject || !orgTree?.members?.length) return members;
+    const byUser = new Map<string, MemberWithUser>();
+    for (const member of members) byUser.set(member.user_id, member);
+    for (const om of orgTree.members) {
+      if (byUser.has(om.user_id)) continue;
+      byUser.set(om.user_id, {
+        id: "",
+        workspace_id: wsId,
+        user_id: om.user_id,
+        role: "member",
+        created_at: "",
+        name: om.name,
+        email: om.email,
+        avatar_url: om.avatar_url,
+        org_unit_id: om.unit_id,
+      });
+    }
+    return [...byUser.values()];
+  }, [isProject, members, orgTree, wsId]);
+  const notInProjectIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const om of orgTree?.members ?? []) {
+      if (om.in_project === false) ids.add(om.user_id);
+    }
+    return ids;
+  }, [orgTree]);
+  const canAddToProject =
+    isProject && (!!currentUser?.is_operator || isManager);
+  const addToProject = useCallback(
+    async (userId: string) => {
+      await api.addProjectMember(wsId, userId);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: workspaceKeys.members(wsId) }),
+        queryClient.invalidateQueries({ queryKey: workspaceKeys.org(wsId) }),
+      ]);
+    },
+    [wsId, queryClient],
+  );
 
   const isWorkspaceAdmin = useMemo(() => {
     if (!currentUser) return false;
@@ -519,8 +567,8 @@ export function AgentsPage(_props: AgentsPageProps = {}) {
       if (isMine) mine++;
       if (a.owner_id && teamUserIds?.has(a.owner_id)) team++;
     }
-    return { mine, team: isProject ? members.length : team, all, archived };
-  }, [agents, currentUser, canViewAllAgents, teamUserIds, isProject, members]);
+    return { mine, team: isProject ? rosterMembers.length : team, all, archived };
+  }, [agents, currentUser, canViewAllAgents, teamUserIds, isProject, rosterMembers]);
 
   // Rows within the current scope, unfiltered, fully assembled — the
   // filter menu's option lists derive from this; cells never pull their
@@ -853,9 +901,12 @@ export function AgentsPage(_props: AgentsPageProps = {}) {
         <ListError listError={listError} onRetry={() => refetchList()} />
       ) : isProjectTeam ? (
         <ProjectTeamRoster
-          members={members}
+          members={rosterMembers}
           agents={agents}
           search={search}
+          notInProjectIds={notInProjectIds}
+          canAddToProject={canAddToProject}
+          onAddToProject={addToProject}
         />
       ) : showEmpty ? (
         <AgentsIntro

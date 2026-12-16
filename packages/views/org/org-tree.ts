@@ -1,11 +1,12 @@
 import { findPrimaryTwin } from "@multica/core/agents";
-import type { OrgAgent, OrgMember, OrgSquad, OrgTree, OrgUnit } from "@multica/core/api";
+import type { OrgAgent, OrgMember, OrgProject, OrgSquad, OrgTree, OrgUnit } from "@multica/core/api";
 
 export interface OrgNode {
   unit: OrgUnit;
   agents: OrgAgent[];
   members: OrgMember[];
   squads: OrgSquad[];
+  projects: OrgProject[];
   children: OrgNode[];
 }
 
@@ -59,11 +60,12 @@ export function unitSubtreeIDs(units: OrgUnit[], rootId: string): Set<string> {
   return ids;
 }
 
-/** Groups agents, members and squads under their unit and collects the rest. */
+/** Groups agents, members, squads and projects under their unit and collects the rest. */
 export function buildOrgForest(
-  tree: Pick<OrgTree, "units" | "agents" | "members"> & { squads?: OrgSquad[] },
+  tree: Pick<OrgTree, "units" | "agents" | "members"> & { squads?: OrgSquad[]; projects?: OrgProject[] },
 ): OrgForest {
   const squads = tree.squads ?? [];
+  const projects = tree.projects ?? [];
   const nodes = new Map<string, OrgNode>();
   for (const unit of tree.units) {
     nodes.set(unit.id, {
@@ -71,6 +73,7 @@ export function buildOrgForest(
       agents: tree.agents.filter((agent) => agent.unit_id === unit.id),
       members: tree.members.filter((member) => member.unit_id === unit.id),
       squads: squads.filter((squad) => squad.unit_id === unit.id),
+      projects: projects.filter((project) => project.org_unit_id === unit.id),
       children: [],
     });
   }

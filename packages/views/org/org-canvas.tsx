@@ -4,8 +4,9 @@ import { Children, Fragment, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
 import { ownedTwins } from "@multica/core/agents";
-import { api, type OrgAgent, type OrgMember, type OrgSquad, type OrgUnit } from "@multica/core/api";
+import { api, type OrgAgent, type OrgMember, type OrgProject, type OrgSquad, type OrgUnit } from "@multica/core/api";
 import { useWorkspaceId } from "@multica/core/hooks";
+import { paths } from "@multica/core/paths";
 import { workspaceKeys } from "@multica/core/workspace/queries";
 import { ActorAvatar } from "@multica/ui/components/common/actor-avatar";
 import { Button } from "@multica/ui/components/ui/button";
@@ -17,6 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/
 import { Bot, ChevronDown, ChevronRight } from "@multica/ui/icons";
 import { useT } from "../i18n";
 import { IntroArtCard, IntroArtConnector } from "../layout/feature-intro";
+import { AppLink } from "../navigation";
 import { DispatchDialog } from "../squads/components/dispatch-dialog";
 import { IntakeSourceEditor } from "./intake-sources";
 import { agentAvailability, memberTwin, squadAvailability, type OrgNode } from "./org-tree";
@@ -696,6 +698,27 @@ export function AgentCard({
   );
 }
 
+/** A project workspace owned by the department; opens in its own workspace. */
+function ProjectCard({ project }: { project: OrgProject }) {
+  const { t } = useT("org");
+  const body = (
+    <>
+      <span className="min-w-0 flex-1 truncate text-body font-medium">{project.name}</span>
+      {project.slug ? (
+        <span className="shrink-0 text-caption text-muted-foreground">{t(($) => $.open_project)}</span>
+      ) : null}
+    </>
+  );
+  const className =
+    "flex w-full items-center gap-2 rounded-lg bg-surface p-3 ring-1 ring-surface-border";
+  if (!project.slug) return <div className={className}>{body}</div>;
+  return (
+    <AppLink href={paths.workspace(project.slug).issues()} className={`${className} hover:bg-muted/40`}>
+      {body}
+    </AppLink>
+  );
+}
+
 function collectSubtreeAgents(node: OrgNode): OrgAgent[] {
   return [...node.agents, ...node.children.flatMap(collectSubtreeAgents)];
 }
@@ -734,7 +757,7 @@ export function OrgCanvas({
   canConfigureSources?: boolean;
 }) {
   const { t } = useT("org");
-  const { unit, agents, members, squads, children } = node;
+  const { unit, agents, members, squads, projects, children } = node;
   const { run } = actions;
   const manageableChoices = unitChoices.filter((choice) => choice.manage);
   const unitSquad = squads.find((squad) => squad.unit_id === unit.id) ?? null;
@@ -786,6 +809,18 @@ export function OrgCanvas({
                 )
               }
             />
+          ))}
+        </Group>
+      ),
+    });
+  }
+  if (projects.length > 0) {
+    sections.push({
+      key: "projects",
+      node: (
+        <Group label={t(($) => $.projects)}>
+          {projects.map((project) => (
+            <ProjectCard key={project.id} project={project} />
           ))}
         </Group>
       ),

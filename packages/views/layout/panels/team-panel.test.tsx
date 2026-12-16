@@ -256,6 +256,7 @@ describe("TeamPanel member directory", () => {
         in_project: true,
       }],
       squads: [],
+      projects: [],
       can_manage: false,
       my_unit_id: "unit-rd",
     });
@@ -286,6 +287,7 @@ describe("TeamPanel in a project of the organization", () => {
       agents: [],
       members: [],
       squads: [],
+      projects: [],
       can_manage: false,
       my_unit_id: "",
     });

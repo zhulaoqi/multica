@@ -98,6 +98,13 @@ export const OrgAgentSchema = z.object({
   status: z.string().optional().default(""),
 });
 
+export const OrgProjectSchema = z.object({
+  id: z.string(),
+  name: z.string().default(""),
+  slug: z.string().default(""),
+  org_unit_id: z.string().optional().default(""),
+});
+
 export const OrgSquadSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -128,6 +135,8 @@ export const OrgTreeSchema = z.object({
   agents: OrgAgentSchema.array().default([]),
   members: OrgMemberSchema.array().default([]),
   squads: OrgSquadSchema.array().default([]),
+  // Project workspaces owned by the visible departments. Older servers omit it.
+  projects: OrgProjectSchema.array().default([]),
   can_manage: z.boolean().optional().default(false),
   // The requester's own department, so plain members still land on their
   // organisation instead of an empty selection.
@@ -177,6 +186,7 @@ export type OrgIntakeSource = z.infer<typeof OrgIntakeSourceSchema>;
 export type OrgAgent = z.infer<typeof OrgAgentSchema>;
 export type OrgMember = z.infer<typeof OrgMemberSchema>;
 export type OrgSquad = z.infer<typeof OrgSquadSchema>;
+export type OrgProject = z.infer<typeof OrgProjectSchema>;
 export type OrgSquadSyncResult = z.infer<typeof OrgSquadSyncResultSchema>;
 export type OrgTree = z.infer<typeof OrgTreeSchema>;
 export type OrgImportRow = z.infer<typeof OrgImportRowSchema>;
@@ -190,6 +200,7 @@ export const EMPTY_ORG_TREE: OrgTree = {
   agents: [],
   members: [],
   squads: [],
+  projects: [],
   can_manage: false,
   my_unit_id: "",
 };
