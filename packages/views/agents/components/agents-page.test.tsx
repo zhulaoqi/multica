@@ -33,7 +33,14 @@ const mocks = vi.hoisted(() => ({
   // Defaults to a caller who manages a department so the legacy scope
   // behavior (all agents visible) is what most tests here pin.
   orgTree: {
-    units: [] as Array<{ id: string; can_manage: boolean }>,
+    units: [] as Array<{
+      id: string;
+      can_manage: boolean;
+      name?: string;
+      parent_id?: string;
+      lead_user_id?: string;
+      position?: number;
+    }>,
     members: [] as Array<{
       user_id: string;
       unit_id: string;
@@ -626,6 +633,29 @@ describe("AgentsPage team scope", () => {
     expect(
       screen.getAllByRole("button", { name: "Command" })[0],
     ).toHaveAttribute("href", expect.stringContaining("/chat?agent="));
+  });
+
+  it("keeps a staffed department in the team tree before it has agents", () => {
+    mocks.orgTree = {
+      units: [
+        { id: "unit-rd", can_manage: true, name: "研发部", parent_id: "", lead_user_id: "user-1", position: 0 },
+        { id: "unit-dev3", can_manage: true, name: "开发三组", parent_id: "unit-rd", lead_user_id: "", position: 1 },
+      ],
+      members: [
+        { user_id: "user-1", unit_id: "unit-rd" },
+        { user_id: "user-4", unit_id: "unit-dev3" },
+      ],
+    };
+    mocks.agents = [ALPHA];
+    mocks.viewState.sortField = "name";
+    mocks.viewState.scope = "mine";
+    mocks.viewState.scopeTouched = false;
+
+    renderPage();
+
+    const tree = screen.getByTestId("team-tree");
+    expect(within(tree).getByText("研发部")).toBeInTheDocument();
+    expect(within(tree).getByText("开发三组")).toBeInTheDocument();
   });
 
   it("honours the lead's own scope choice over the team default", () => {

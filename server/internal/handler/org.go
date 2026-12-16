@@ -1151,9 +1151,9 @@ type orgAccess struct {
 	userID pgtype.UUID
 	admin  bool
 	// owned is true when the workspace is a department project. units then
-	// holds only the owning department's subtree of the organization tree;
-	// unitIDs is its id set. Projects read the tree; edits happen in the
-	// organization workspace.
+	// holds the owning department's subtree of the organization tree (or the
+	// lead's own subtree for an implicit ancestor lead); unitIDs is its id
+	// set. Projects read the tree; edits happen in the organization workspace.
 	owned bool
 	// organization marks the organization workspace, the tree's owner.
 	organization bool
@@ -1162,8 +1162,8 @@ type orgAccess struct {
 	// ownUnitID is the caller's own department, if they are placed in one.
 	ownUnitID pgtype.UUID
 	// implicitLead marks a lead of a department above the owning department.
-	// They read and manage the whole project subtree, the units their own
-	// lead position covers, without a member row.
+	// They read and manage their own lead scope, the departments their lead
+	// position covers, without a member row.
 	implicitLead bool
 }
 
@@ -1194,6 +1194,21 @@ func (h *Handler) orgAccess(w http.ResponseWriter, r *http.Request) (orgAccess, 
 		return orgAccess{}, false
 	}
 	access, accessErr := h.workspaceAccess(r, uuidToString(member.UserID), workspaceID)
+	implicitLead := accessErr == nil && access.Implicit()
+	if implicitLead && ws.OrgUnitID.Valid {
+		// A lead above the owning department covers their own department's
+		// subtree: projects below them and their own team, not only the
+		// department that happens to own this project.
+		led, err := h.ledOrgUnits(r.Context(), member.UserID)
+		if err != nil {
+			slog.Error("list led org units failed", append(logger.RequestAttrs(r), "error", err)...)
+			writeError(w, http.StatusInternalServerError, "could not list organisation units")
+			return orgAccess{}, false
+		}
+		if len(led) > 0 {
+			units = led
+		}
+	}
 	return orgAccess{
 		wsUUID: wsUUID,
 		userID: member.UserID,
@@ -1206,8 +1221,31 @@ func (h *Handler) orgAccess(w http.ResponseWriter, r *http.Request) (orgAccess, 
 		unitIDs:      workspaceaccess.UnitIDs(units),
 		units:        units,
 		ownUnitID:    member.OrgUnitID,
-		implicitLead: accessErr == nil && access.Implicit(),
+		implicitLead: implicitLead,
 	}, true
+}
+
+// ledOrgUnits returns every unit of the organization tree that the caller
+// leads directly or through an ancestor.
+func (h *Handler) ledOrgUnits(ctx context.Context, userID pgtype.UUID) ([]db.ListOrgUnitsRow, error) {
+	org, ok, err := h.organizationWorkspace(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, nil
+	}
+	all, err := h.Queries.ListOrgUnits(ctx, org.ID)
+	if err != nil {
+		return nil, err
+	}
+	led := make([]db.ListOrgUnitsRow, 0, len(all))
+	for _, unit := range all {
+		if orgscope.Leads(all, userID, unit.ID) {
+			led = append(led, unit)
+		}
+	}
+	return led, nil
 }
 
 // manages reports that the caller may administer the unit: the platform

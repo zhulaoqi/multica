@@ -17,6 +17,7 @@ const tree = {
     unit("dev1", "开发一组", "rd", 0),
     unit("dev2", "开发二组", "rd", 1),
     unit("algo", "算法组", "rd", 2),
+    unit("empty", "开发三组", "rd", 3),
   ],
   members: [member("henry", "rd"), member("kinch", "dev2"), member("phil", "dev1")],
 };
@@ -28,7 +29,7 @@ function shape(node: DepartmentNode<Row>): unknown {
 }
 
 describe("departmentForest", () => {
-  it("nests departments, keeps ancestors, drops empty branches", () => {
+  it("nests departments, keeps staffed teams, drops truly empty branches", () => {
     const rows: Row[] = [
       { id: "coding", owner: "kinch" },
       { id: "mika", owner: "kinch" },
@@ -36,7 +37,14 @@ describe("departmentForest", () => {
     ];
     const forest = departmentForest(rows, (row) => row.owner, tree);
     expect(forest.map(shape)).toEqual([
-      ["研发部", [], [["开发二组", ["coding", "mika"], []]]],
+      [
+        "研发部",
+        [],
+        [
+          ["开发一组", [], []],
+          ["开发二组", ["coding", "mika"], []],
+        ],
+      ],
       ["", ["loose"], []],
     ]);
     expect(forest[0]?.leadUserId).toBe("henry");

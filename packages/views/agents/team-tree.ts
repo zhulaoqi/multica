@@ -14,10 +14,10 @@ export interface DepartmentNode<T> {
 
 /**
  * Lays rows out as the org tree: each department that holds an owner of some
- * row, or sits above one, becomes a node carrying its direct rows. Siblings
- * keep their org-chart position. Departments with nothing beneath them are
- * dropped so the tree only shows the team. Owners outside every visible
- * department close the list as a root with unitId "".
+ * row, sits above one, or has a member placed in it becomes a node carrying
+ * its direct rows. Siblings keep their org-chart position. Departments with
+ * nobody beneath them are dropped so the tree only shows the team. Owners
+ * outside every visible department close the list as a root with unitId "".
  */
 export function departmentForest<T>(
   rows: readonly T[],
@@ -30,6 +30,7 @@ export function departmentForest<T>(
       .filter((member) => member.unit_id && unitIds.has(member.unit_id))
       .map((member) => [member.user_id, member.unit_id]),
   );
+  const staffed = new Set(unitByUser.values());
   const direct = new Map<string, T[]>();
   for (const row of rows) {
     const owner = ownerOf(row);
@@ -61,7 +62,7 @@ export function departmentForest<T>(
       .map(build)
       .filter((node): node is DepartmentNode<T> => node !== null);
     const own = direct.get(unit.id) ?? [];
-    if (own.length === 0 && kids.length === 0) return null;
+    if (own.length === 0 && kids.length === 0 && !staffed.has(unit.id)) return null;
     return { unitId: unit.id, name: unit.name, leadUserId: unit.lead_user_id ?? "", rows: own, children: kids };
   };
   const forest = ordered(roots)

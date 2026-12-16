@@ -69,3 +69,60 @@ func TestListOrgUnits_ShowsDepartmentProjectsToLeads(t *testing.T) {
 		t.Fatalf("operator projects = %+v, want the project", adminTree.Projects)
 	}
 }
+
+// TestListOrgUnits_AncestorLeadReadsOwnDepartmentInProject covers a lead
+// above a project's owning department opening that project: their org view is
+// their own department's subtree, not only the owning department's, so their
+// team roster and sibling teams come along.
+func TestListOrgUnits_AncestorLeadReadsOwnDepartmentInProject(t *testing.T) {
+	requireDB(t)
+	cleanupOrgUnits(t)
+	markOrganizationWorkspace(t)
+	admin := createOrgTestAdmin(t, "org-project-lead-admin@example.com")
+	lead := createPermissionTestMember(t, "org-project-lead-root@example.com")
+	sibling := createPermissionTestMember(t, "org-project-lead-sibling@example.com")
+	report := createPermissionTestMember(t, "org-project-lead-report@example.com")
+	outsider := createPermissionTestMember(t, "org-project-lead-outside@example.com")
+
+	rootID := createOrgUnitAs(t, admin, "研发部", "")
+	siblingID := createOrgUnitAs(t, admin, "开发一组", rootID)
+	ownedID := createOrgUnitAs(t, admin, "开发三组", rootID)
+	otherID := createOrgUnitAs(t, admin, "市场部", "")
+	setOrgUnitLead(t, rootID, lead)
+	placeOrgMember(t, lead, rootID)
+	placeOrgMember(t, sibling, siblingID)
+	placeOrgMember(t, report, ownedID)
+	placeOrgMember(t, outsider, otherID)
+
+	projectID := createOrganizationProject(t, "org-project-lead-idp", ownedID)
+	req := newRequestAs(lead, "GET", "/api/org/units", nil)
+	req.Header.Set("X-Workspace-ID", projectID)
+	rec := httptest.NewRecorder()
+	testHandler.ListOrgUnits(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("project org units status = %d: %s", rec.Code, rec.Body.String())
+	}
+	var out orgTreeResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("decode project org tree: %v %s", err, rec.Body.String())
+	}
+	units := map[string]bool{}
+	for _, unit := range out.Units {
+		units[unit.ID] = true
+	}
+	for _, id := range []string{rootID, siblingID, ownedID} {
+		if !units[id] {
+			t.Fatalf("unit %s missing from ancestor lead's project org view: %+v", id, out.Units)
+		}
+	}
+	if units[otherID] {
+		t.Fatalf("outside department leaked into ancestor lead's project org view: %+v", out.Units)
+	}
+	members := map[string]bool{}
+	for _, member := range out.Members {
+		members[member.UserID] = true
+	}
+	if !members[sibling] || !members[report] {
+		t.Fatalf("ancestor lead's project roster = %+v, want sibling %s and report %s", out.Members, sibling, report)
+	}
+}
