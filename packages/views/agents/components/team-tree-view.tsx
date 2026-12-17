@@ -45,7 +45,7 @@ export function TeamTreeView({
   const forest = departmentForest(rows, (row) => row.agent.owner_id, orgTree);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto" data-testid="team-tree">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 p-6">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-6">
         {forest.map((node) => (
           <DepartmentBranch key={node.unitId || "unassigned"} node={node} memberName={memberName} />
         ))}
@@ -57,13 +57,15 @@ export function TeamTreeView({
 function DepartmentBranch({
   node,
   memberName,
+  nested = false,
 }: {
   node: DepartmentNode<AgentListRow>;
   memberName: (userId: string) => string;
+  nested?: boolean;
 }) {
   return (
-    <div className="flex w-full flex-col items-center">
-      <DepartmentCard node={node} memberName={memberName} />
+    <div className="flex h-full w-full min-w-0 flex-col items-center">
+      <DepartmentCard node={node} memberName={memberName} nested={nested} />
       {node.rows.length > 0 ? (
         <>
           <IntroArtConnector />
@@ -74,12 +76,18 @@ function DepartmentBranch({
           </Branch>
         </>
       ) : null}
-      {node.children.map((child) => (
-        <div key={child.unitId} className="flex w-full flex-col items-center sm:w-[94%]">
+      {node.children.length > 0 ? (
+        <>
           <IntroArtConnector />
-          <DepartmentBranch node={child} memberName={memberName} />
-        </div>
-      ))}
+          <div className="w-full" data-testid="department-children">
+            <Branch>
+              {node.children.map((child) => (
+                <DepartmentBranch key={child.unitId} node={child} memberName={memberName} nested />
+              ))}
+            </Branch>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -87,14 +95,16 @@ function DepartmentBranch({
 function DepartmentCard({
   node,
   memberName,
+  nested = false,
 }: {
   node: DepartmentNode<AgentListRow>;
   memberName: (userId: string) => string;
+  nested?: boolean;
 }) {
   const { t } = useT("agents");
   const unassigned = node.unitId === "";
   return (
-    <IntroArtCard className="!p-3 sm:w-4/5">
+    <IntroArtCard className={cn("!p-3", nested ? "w-full" : "w-full max-w-3xl")}>
       <div className="flex items-center gap-2">
         <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
           <Building2 className="size-4" aria-hidden />
@@ -169,7 +179,7 @@ function TeamAgentCard({ row }: { row: AgentListRow }) {
           </p>
         ) : null}
       </div>
-      <div className="flex items-center justify-end gap-1">
+      <div className="flex flex-wrap items-center justify-end gap-1">
         {canEdit ? (
           <Button size="xs" variant="ghost" onClick={() => setEditing(true)}>
             <Pencil aria-hidden />

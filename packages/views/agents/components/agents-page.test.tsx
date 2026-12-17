@@ -658,6 +658,33 @@ describe("AgentsPage team scope", () => {
     expect(within(tree).getByText("开发三组")).toBeInTheDocument();
   });
 
+  it("lays sibling departments out on the same level", () => {
+    mocks.orgTree = {
+      units: [
+        { id: "unit-rd", can_manage: true, name: "研发部", parent_id: "", lead_user_id: "user-1", position: 0 },
+        { id: "unit-dev2", can_manage: true, name: "开发二组", parent_id: "unit-rd", lead_user_id: "", position: 1 },
+        { id: "unit-dev3", can_manage: true, name: "开发三组", parent_id: "unit-rd", lead_user_id: "", position: 2 },
+      ],
+      members: [
+        { user_id: "user-1", unit_id: "unit-rd" },
+        { user_id: "user-2", unit_id: "unit-dev2" },
+        { user_id: "user-4", unit_id: "unit-dev3" },
+      ],
+    };
+    mocks.agents = [ALPHA];
+    mocks.viewState.sortField = "name";
+    mocks.viewState.scope = "mine";
+    mocks.viewState.scopeTouched = false;
+
+    renderPage();
+
+    const siblings = screen.getByTestId("department-children");
+    const grid = siblings.querySelector<HTMLElement>(".grid");
+    expect(grid).not.toBeNull();
+    expect(within(grid!).getByText("开发二组")).toBeInTheDocument();
+    expect(within(grid!).getByText("开发三组")).toBeInTheDocument();
+  });
+
   it("honours the lead's own scope choice over the team default", () => {
     renderAsLead();
     mocks.viewState.scopeTouched = true;
