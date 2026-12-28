@@ -5098,6 +5098,14 @@ func (d *Daemon) tryBeginServerUpdate(ctx context.Context) serverUpdateAcquireRe
 // the restart — extracted so the server-triggered path (handleUpdate) and the
 // auto-update poller (autoUpdateLoop) share the exact same execution body.
 func (d *Daemon) runUpdate(targetVersion string) (string, error) {
+	if base := cli.DeploymentReleaseBase("", d.cfg.ServerBaseURL); base != "" {
+		d.logger.Info("updating CLI from this deployment...", "base", base)
+		_, out, err := cli.UpdateViaDeployment(base, cli.DefaultUpdateDownloadTimeout)
+		if err != nil {
+			return out, fmt.Errorf("download update failed: %w", err)
+		}
+		return out, nil
+	}
 	if cli.IsBrewInstall() {
 		d.logger.Info("updating CLI via Homebrew...")
 		out, err := cli.UpdateViaBrew()

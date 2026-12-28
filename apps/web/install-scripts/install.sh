@@ -60,7 +60,14 @@ fi
 
 tar -xzf "$tmp_dir/$asset" -C "$tmp_dir" multica || fail "Could not extract $asset"
 
-bin_dir="${MULTICA_BIN_DIR:-/usr/local/bin}"
+bin_dir="${MULTICA_BIN_DIR:-}"
+if [ -z "$bin_dir" ] && command_exists multica; then
+  existing="$(command -v multica)"
+  bin_dir="$(dirname "$existing")"
+fi
+if [ -z "$bin_dir" ]; then
+  bin_dir="/usr/local/bin"
+fi
 if [ -w "$bin_dir" ] || mkdir -p "$bin_dir" 2>/dev/null; then
   if [ -w "$bin_dir" ]; then
     mv "$tmp_dir/multica" "$bin_dir/multica"

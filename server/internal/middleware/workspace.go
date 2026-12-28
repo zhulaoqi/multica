@@ -85,6 +85,11 @@ func ResolveWorkspaceIDFromRequest(r *http.Request, queries *db.Queries) string 
 	// binding were already rejected by Auth (checkTaskTokenWorkspaceTarget,
 	// GitHub #9403); this branch is the backstop.
 	if r.Header.Get("X-Actor-Source") == "task_token" {
+		if taskTokenReadMethod(r) {
+			if id := r.Header.Get(TaskTokenReadWorkspaceHeader); id != "" {
+				return id
+			}
+		}
 		return r.Header.Get("X-Workspace-ID")
 	}
 	if id := WorkspaceIDFromContext(r.Context()); id != "" {
@@ -129,6 +134,11 @@ func resolveWorkspaceUUID(queries *db.Queries) workspaceResolver {
 		// into X-Workspace-ID; nothing the agent can put on the wire
 		// (slug header/query, id query, URL param) can override it.
 		if r.Header.Get("X-Actor-Source") == "task_token" {
+			if taskTokenReadMethod(r) {
+				if id := r.Header.Get(TaskTokenReadWorkspaceHeader); id != "" {
+					return id, nil
+				}
+			}
 			id := r.Header.Get("X-Workspace-ID")
 			if id == "" {
 				return "", errWorkspaceNotFound
@@ -259,15 +269,27 @@ func buildMiddleware(queries *db.Queries, resolve workspaceResolver, mode access
 			// allowed to operate on a workspace other than the one
 			// stamped into its task token. This is the catch-all
 			// behind resolveWorkspaceUUID's earlier check. MUL-2600.
+			userID := r.Header.Get("X-User-ID")
 			if r.Header.Get("X-Actor-Source") == "task_token" {
 				bound := r.Header.Get("X-Workspace-ID")
 				if bound == "" || workspaceID != bound {
-					writeError(w, http.StatusForbidden, "task token is bound to a different workspace")
-					return
+					if !taskTokenReadMethod(r) {
+						writeError(w, http.StatusForbidden, "task token is bound to a different workspace")
+						return
+					}
+					originator, ok, err := TaskTokenMayReadWorkspace(r.Context(), queries, r.Header.Get("X-Task-ID"), workspaceID)
+					if err != nil {
+						writeError(w, http.StatusInternalServerError, "failed to resolve workspace access")
+						return
+					}
+					if !ok {
+						writeError(w, http.StatusNotFound, "workspace not found")
+						return
+					}
+					userID = util.UUIDToString(originator)
 				}
 			}
 
-			userID := r.Header.Get("X-User-ID")
 			if userID == "" {
 				writeError(w, http.StatusUnauthorized, "user not authenticated")
 				return

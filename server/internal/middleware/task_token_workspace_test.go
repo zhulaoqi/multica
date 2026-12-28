@@ -124,11 +124,11 @@ func TestAuth_TaskTokenWorkspaceSelectors(t *testing.T) {
 
 		// Conflicts: each selector on its own.
 		{name: "header id conflict", method: "GET", target: "/api/projects",
-			headers: map[string][]string{"X-Workspace-ID": {ttWorkspaceB}}, wantStatus: http.StatusForbidden},
-		{name: "query id conflict", method: "GET", target: "/api/projects?workspace_id=" + ttWorkspaceB, wantStatus: http.StatusForbidden},
+			headers: map[string][]string{"X-Workspace-ID": {ttWorkspaceB}}, wantStatus: http.StatusOK},
+		{name: "query id conflict", method: "GET", target: "/api/projects?workspace_id=" + ttWorkspaceB, wantStatus: http.StatusOK},
 		{name: "header slug conflict", method: "GET", target: "/api/projects",
-			headers: map[string][]string{"X-Workspace-Slug": {ttSlugB}}, wantStatus: http.StatusForbidden},
-		{name: "query slug conflict", method: "GET", target: "/api/projects?workspace_slug=" + ttSlugB, wantStatus: http.StatusForbidden},
+			headers: map[string][]string{"X-Workspace-Slug": {ttSlugB}}, wantStatus: http.StatusOK},
+		{name: "query slug conflict", method: "GET", target: "/api/projects?workspace_slug=" + ttSlugB, wantStatus: http.StatusOK},
 
 		// Contradicting selectors and duplicated parameters.
 		{name: "header A, query B", method: "GET", target: "/api/projects?workspace_id=" + ttWorkspaceB,
@@ -182,11 +182,12 @@ func TestAuth_TaskTokenWorkspaceSelectors(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			queries := db.New(&fakeTaskTokenDB{t: t})
 			var called bool
-			var gotWorkspace, gotSource string
+			var gotWorkspace, gotSource, gotRead string
 			handler := Auth(queries, nil, nil, nil)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				called = true
 				gotWorkspace = r.Header.Get("X-Workspace-ID")
 				gotSource = r.Header.Get("X-Actor-Source")
+				gotRead = r.Header.Get(TaskTokenReadWorkspaceHeader)
 				w.WriteHeader(http.StatusOK)
 			}))
 
@@ -219,6 +220,13 @@ func TestAuth_TaskTokenWorkspaceSelectors(t *testing.T) {
 			// canonical form, as the single X-Workspace-ID value.
 			if gotWorkspace != ttWorkspaceA {
 				t.Fatalf("X-Workspace-ID = %q, want bound workspace %q", gotWorkspace, ttWorkspaceA)
+			}
+			if strings.Contains(tc.name, "conflict") {
+				if gotRead != ttWorkspaceB {
+					t.Fatalf("read workspace = %q, want %q", gotRead, ttWorkspaceB)
+				}
+			} else if gotRead != "" {
+				t.Fatalf("read workspace = %q, want empty", gotRead)
 			}
 			if gotSource != "task_token" {
 				t.Fatalf("X-Actor-Source = %q, want task_token", gotSource)

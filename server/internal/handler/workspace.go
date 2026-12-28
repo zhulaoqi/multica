@@ -21,6 +21,7 @@ import (
 	"github.com/multica-ai/multica/server/internal/logger"
 	obsmetrics "github.com/multica-ai/multica/server/internal/metrics"
 	"github.com/multica-ai/multica/server/internal/orgscope"
+	"github.com/multica-ai/multica/server/internal/util"
 	"github.com/multica-ai/multica/server/internal/workspaceaccess"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/protocol"
@@ -191,7 +192,20 @@ func (h *Handler) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	isOperator := requestIsOperator(r)
 	var workspaces []db.Workspace
 	var err error
-	if isOperator {
+	if r.Header.Get("X-Actor-Source") == "task_token" {
+		workspaces, err = h.listTaskTokenWorkspaces(r)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeError(w, http.StatusForbidden, "workspace list requires a running task")
+				return
+			}
+			writeError(w, http.StatusInternalServerError, "failed to list workspaces")
+			return
+		}
+		if originator, ok := h.taskOriginatorID(r); ok {
+			userUUID = originator
+		}
+	} else if isOperator {
 		workspaces, err = h.listOperatorWorkspaces(r)
 	} else {
 		workspaces, err = h.Queries.ListWorkspaces(r.Context(), userUUID)
@@ -224,6 +238,29 @@ func (h *Handler) ListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, resp)
+}
+
+func (h *Handler) listTaskTokenWorkspaces(r *http.Request) ([]db.Workspace, error) {
+	taskID, err := util.ParseUUID(r.Header.Get("X-Task-ID"))
+	if err != nil {
+		return nil, pgx.ErrNoRows
+	}
+	task, err := h.Queries.GetAgentTask(r.Context(), taskID)
+	if err != nil {
+		return nil, err
+	}
+	if isTerminalTaskStatus(task.Status) || !task.OriginatorUserID.Valid {
+		return nil, pgx.ErrNoRows
+	}
+	return h.progressWorkspacesForRun(r.Context(), task)
+}
+
+func (h *Handler) taskOriginatorID(r *http.Request) (pgtype.UUID, bool) {
+	task, err := h.Queries.GetAgentTask(r.Context(), parseUUID(r.Header.Get("X-Task-ID")))
+	if err != nil || !task.OriginatorUserID.Valid {
+		return pgtype.UUID{}, false
+	}
+	return task.OriginatorUserID, true
 }
 
 func (h *Handler) GetWorkspace(w http.ResponseWriter, r *http.Request) {

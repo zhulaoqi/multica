@@ -10,7 +10,7 @@ func TestRunUpdateRejectsNonPositiveDownloadTimeout(t *testing.T) {
 	updateDownloadTimeout = 0
 	t.Cleanup(func() { updateDownloadTimeout = orig })
 
-	err := runUpdate(nil, nil)
+	err := runUpdate(updateCmd, nil)
 	if err == nil || !strings.Contains(err.Error(), "download timeout must be greater than zero") {
 		t.Fatalf("runUpdate error = %v, want download timeout validation", err)
 	}
