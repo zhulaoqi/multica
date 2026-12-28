@@ -421,19 +421,6 @@ func (r *Router) processClaimed(ctx context.Context, set ResolverSet, msg channe
 		}, finalizeMark, nil
 	}
 
-	if r.progress != nil && service.ClassifyProgressInquiry(msg.CommandText) != service.InquiryNone {
-		reply, err := r.progress.AnswerProgress(ctx, identity.UserID, msg.CommandText)
-		if err != nil {
-			return Result{}, finalizeRelease, fmt.Errorf("answer progress inquiry: %w", err)
-		}
-		return Result{
-			Outcome:        OutcomeProgressInquiry,
-			InstallationID: inst.ID,
-			Sender:         msg.Source.SenderID,
-			ReplyText:      reply,
-		}, finalizeMark, nil
-	}
-
 	// 5-6. Resolve the current Chat route, then either append normally or
 	// atomically create the next Chat route with its optional first turn.
 	sessionCreator := identity.UserID

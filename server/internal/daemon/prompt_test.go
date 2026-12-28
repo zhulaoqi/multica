@@ -459,6 +459,7 @@ func TestBuildChatPromptTeachesAskerScopedProgress(t *testing.T) {
 	for _, want := range []string{
 		"multica progress --workspace",
 		"person asking",
+		"belongs to that workspace",
 		"multica workspace list",
 	} {
 		if !strings.Contains(out, want) {

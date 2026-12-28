@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -51,10 +52,10 @@ type progressResponse struct {
 	Issues     []progressIssue     `json:"issues,omitempty"`
 }
 
-// AgentProgress lets a running agent read issue progress in a workspace the
-// person asking can already open. The task token stays bound to its home
-// workspace for every write; this read uses the task originator, never the
-// runtime owner, and answers 404 when that person cannot enter the workspace.
+// AgentProgress lets a running agent read issue progress in a workspace it
+// belongs to and the person asking can already open. The task token stays
+// bound to its home workspace for every write. The read follows the agent
+// family and the asker, not the workspace this run happens to be in.
 func (h *Handler) AgentProgress(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("X-Actor-Source") != "task_token" {
 		writeError(w, http.StatusForbidden, "progress is available only inside an agent run")
@@ -84,9 +85,9 @@ func (h *Handler) AgentProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	workspaces, err := h.Queries.ListWorkspaces(r.Context(), task.OriginatorUserID)
+	workspaces, err := h.progressWorkspacesForRun(r.Context(), task)
 	if err != nil {
-		slog.Warn("agent progress: list asker workspaces failed", append(logger.RequestAttrs(r), "error", err)...)
+		slog.Warn("agent progress: list readable workspaces failed", append(logger.RequestAttrs(r), "error", err)...)
 		writeError(w, http.StatusInternalServerError, "failed to list workspaces")
 		return
 	}
@@ -185,6 +186,57 @@ func (h *Handler) AgentProgress(w http.ResponseWriter, r *http.Request) {
 func progressIssueOpen(r *http.Request, h *Handler, workspaceID pgtype.UUID, status string) bool {
 	category := issuestatus.Category(r.Context(), h.Queries, workspaceID, status)
 	return category != issuestatus.CategoryDone && category != issuestatus.CategoryClosed
+}
+
+// progressWorkspacesForRun returns workspaces this running agent belongs to
+// and the person asking can already open. The run's own workspace does not
+// limit the read: a projection in another workspace still counts as belonging.
+func (h *Handler) progressWorkspacesForRun(ctx context.Context, task db.AgentTaskQueue) ([]db.Workspace, error) {
+	asker, err := h.Queries.ListWorkspaces(ctx, task.OriginatorUserID)
+	if err != nil {
+		return nil, err
+	}
+	present, err := h.agentWorkspaceIDs(ctx, task.AgentID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]db.Workspace, 0, len(asker))
+	for _, ws := range asker {
+		if present[uuidToString(ws.ID)] {
+			out = append(out, ws)
+		}
+	}
+	return out, nil
+}
+
+func (h *Handler) agentWorkspaceIDs(ctx context.Context, agentID pgtype.UUID) (map[string]bool, error) {
+	agent, err := h.Queries.GetAgent(ctx, agentID)
+	if err != nil {
+		return nil, err
+	}
+	sourceID := agent.ID
+	if agent.SourceAgentID.Valid {
+		sourceID = agent.SourceAgentID
+	}
+	source, err := h.Queries.GetAgent(ctx, sourceID)
+	if err != nil {
+		return nil, err
+	}
+	present := map[string]bool{}
+	if !source.ArchivedAt.Valid {
+		present[uuidToString(source.WorkspaceID)] = true
+	}
+	projections, err := h.Queries.ListAgentProjectionsForSource(ctx, sourceID)
+	if err != nil {
+		return nil, err
+	}
+	for _, projection := range projections {
+		if projection.ArchivedAt.Valid {
+			continue
+		}
+		present[uuidToString(projection.WorkspaceID)] = true
+	}
+	return present, nil
 }
 
 func progressWorkspaceList(workspaces []db.Workspace) []progressWorkspace {

@@ -27,7 +27,9 @@ func TestAgentProgress_AskerSeesJoinedProject(t *testing.T) {
 	fx := newProgressFixture(t, "progress-join")
 
 	// The task token's user is the runtime owner. Authorization must follow
-	// the person asking, not that owner.
+	// the person asking, not that owner. The agent also has to belong to the
+	// project it is asked about.
+	placeProgressAgentInProject(t, fx)
 	req := progressTaskRequest(fx.taskID, fx.outsiderID, fx.projectSlug)
 	var body progressResponse
 	testutil.Call(t, testHandler.AgentProgress, req).Want(http.StatusOK).JSON(&body)
@@ -53,12 +55,45 @@ func TestAgentProgress_HidesWorkspaceAskerCannotEnter(t *testing.T) {
 	testutil.Call(t, testHandler.AgentProgress, req).Want(http.StatusNotFound)
 }
 
+func TestAgentProgress_ReadsWorkspaceWhereTheRunningAgentBelongs(t *testing.T) {
+	requireDB(t)
+	fx := newProgressFixture(t, "progress-belong")
+
+	req := progressTaskRequest(fx.taskID, fx.askerID, fx.projectSlug)
+	testutil.Call(t, testHandler.AgentProgress, req).Want(http.StatusNotFound)
+
+	projectID := progressProjectID(t, fx.projectSlug)
+	projectionID := dbfx.Agent(t, "progress-belong-projection", "", testutil.Cols{
+		"workspace_id":    projectID,
+		"source_agent_id": fx.agentID,
+	})
+	_ = projectionID
+
+	var body progressResponse
+	testutil.Call(t, testHandler.AgentProgress, req).Want(http.StatusOK).JSON(&body)
+	if body.Workspace == nil || body.Workspace.Slug != fx.projectSlug {
+		t.Fatalf("workspace = %+v, want %s", body.Workspace, fx.projectSlug)
+	}
+	if len(body.Issues) != 1 || body.Issues[0].Title != fx.issueTitle {
+		t.Fatalf("issues = %+v, want the project issue", body.Issues)
+	}
+}
+
 func TestAgentProgress_ListsOnlyAskerWorkspaces(t *testing.T) {
 	requireDB(t)
 	fx := newProgressFixture(t, "progress-list")
 
 	req := progressTaskRequest(fx.taskID, fx.outsiderID, "")
 	var body progressResponse
+	testutil.Call(t, testHandler.AgentProgress, req).Want(http.StatusOK).JSON(&body)
+	for _, ws := range body.Workspaces {
+		if ws.Slug == fx.projectSlug {
+			t.Fatalf("listed %s before the agent belonged to it", fx.projectSlug)
+		}
+	}
+
+	placeProgressAgentInProject(t, fx)
+	body = progressResponse{}
 	testutil.Call(t, testHandler.AgentProgress, req).Want(http.StatusOK).JSON(&body)
 	seen := map[string]bool{}
 	for _, ws := range body.Workspaces {
@@ -85,6 +120,7 @@ type progressFixture struct {
 	projectSlug  string
 	issueTitle   string
 	taskID       string
+	agentID      string
 }
 
 func newProgressFixture(t *testing.T, slug string) progressFixture {
@@ -133,7 +169,25 @@ func newProgressFixture(t *testing.T, slug string) progressFixture {
 		projectSlug:  slug,
 		issueTitle:   title,
 		taskID:       taskID,
+		agentID:      agentID,
 	}
+}
+
+func placeProgressAgentInProject(t *testing.T, fx progressFixture) {
+	t.Helper()
+	dbfx.Agent(t, fx.projectSlug+"-projection", "", testutil.Cols{
+		"workspace_id":    progressProjectID(t, fx.projectSlug),
+		"source_agent_id": fx.agentID,
+	})
+}
+
+func progressProjectID(t *testing.T, slug string) string {
+	t.Helper()
+	var id string
+	if err := testPool.QueryRow(context.Background(), `SELECT id::text FROM workspace WHERE slug = $1`, slug).Scan(&id); err != nil {
+		t.Fatalf("load project %s: %v", slug, err)
+	}
+	return id
 }
 
 func progressTaskRequest(taskID, userID, workspace string) *http.Request {

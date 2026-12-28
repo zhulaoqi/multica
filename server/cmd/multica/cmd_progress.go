@@ -14,11 +14,12 @@ import (
 
 var progressCmd = &cobra.Command{
 	Use:   "progress",
-	Short: "Read issue progress in a workspace the person asking can open",
+	Short: "Read issue progress in a workspace this agent belongs to",
 	Long: `Read open issue progress for the person who started this agent run.
 
-The lookup follows that person's workspace access. A workspace they cannot
-open returns not found. Writes stay inside the run's own workspace.
+The lookup succeeds only when this agent belongs to the workspace and the
+person asking can open it. The run's own workspace does not limit the read.
+Writes stay inside the run's own workspace.
 
 Requires a running task: use it from inside an agent run.`,
 	Args: cobra.NoArgs,
@@ -26,7 +27,7 @@ Requires a running task: use it from inside an agent run.`,
 }
 
 func init() {
-	progressCmd.Flags().String("workspace", "", "Workspace name, slug, or id the person asking can open")
+	progressCmd.Flags().String("workspace", "", "Workspace name, slug, or id this agent belongs to")
 	progressCmd.Flags().String("query", "", "Filter issues whose title contains this text")
 	progressCmd.Flags().String("output", "table", "Output format: table or json")
 	rootCmd.AddCommand(progressCmd)
