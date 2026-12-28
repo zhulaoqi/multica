@@ -73,6 +73,9 @@ type SkillSummaryResponse struct {
 	// Enabled is only populated for agent-scoped skill responses. Workspace
 	// skill lists describe the skill itself, so they omit assignment state.
 	Enabled *bool `json:"enabled,omitempty"`
+	// Inherited is set when a project projection is showing a skill bound on
+	// its organization source. The project row itself has no assignment.
+	Inherited bool `json:"inherited,omitempty"`
 	// Labels are bulk-attached by ListSkills so the client can filter
 	// without an N+1 round-trip per row. Pointer + omitempty: ListSkills
 	// always sets a non-nil slice (empty when none). Other summary
@@ -90,6 +93,7 @@ type AgentSkillSummary struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
 	Enabled     bool   `json:"enabled"`
+	Inherited   bool   `json:"inherited,omitempty"`
 }
 
 type SkillFileResponse struct {
@@ -2703,19 +2707,10 @@ func (h *Handler) ListAgentSkills(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	skills, err := h.Queries.ListAgentSkillSummaries(r.Context(), agent.ID)
+	resp, err := h.displayAgentSkillSummaries(r.Context(), agent)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list agent skills")
 		return
-	}
-
-	resp := make([]SkillSummaryResponse, len(skills))
-	for i, s := range skills {
-		resp[i] = skillSummaryToResponse(
-			s.ID, s.WorkspaceID, s.Name, s.Description, s.Config,
-			s.CreatedBy, s.CreatedAt, s.UpdatedAt,
-		)
-		resp[i].Enabled = &s.Enabled
 	}
 	writeJSON(w, http.StatusOK, resp)
 }

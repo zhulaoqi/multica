@@ -83,6 +83,8 @@ export interface WorkspaceMcpServer {
   name: string;
   transport: string;
   enabled?: boolean;
+  /** Set when a project projection is showing an MCP server from its organization source. */
+  inherited?: boolean;
   /**
    * Live agents the entry is assigned to. Only the workspace library listing
    * carries it, and servers older than this field omit it.

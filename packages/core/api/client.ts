@@ -3839,6 +3839,13 @@ export class ApiClient {
     return this.fetch(`/api/skills/${id}`);
   }
 
+  async getAgentSkill(agentId: string, skillId: string): Promise<Skill> {
+    const raw = await this.fetch<unknown>(`/api/agents/${agentId}/skills/${skillId}`);
+    return parseWithFallback(raw, SkillSchema, EMPTY_SKILL, {
+      endpoint: "GET /api/agents/:id/skills/:skillId",
+    });
+  }
+
   async createSkill(data: CreateSkillRequest): Promise<Skill> {
     return this.fetch("/api/skills", {
       method: "POST",

@@ -13,6 +13,7 @@ const TEST_RESOURCES = { en: { common: enCommon, agents: enAgents } };
 
 const mockListSkills = vi.hoisted(() => vi.fn());
 const mockGetSkill = vi.hoisted(() => vi.fn());
+const mockGetAgentSkill = vi.hoisted(() => vi.fn());
 const mockSetAgentSkillEnabled = vi.hoisted(() => vi.fn());
 const mockSetAgentRuntimeSkillEnabled = vi.hoisted(() => vi.fn());
 const mockRemoveAgentSkill = vi.hoisted(() => vi.fn());
@@ -42,6 +43,7 @@ vi.mock("@multica/core/api", () => ({
   api: {
     listSkills: (...args: unknown[]) => mockListSkills(...args),
     getSkill: (...args: unknown[]) => mockGetSkill(...args),
+    getAgentSkill: (...args: unknown[]) => mockGetAgentSkill(...args),
     setAgentSkills: vi.fn(),
     setAgentSkillEnabled: (...args: unknown[]) => mockSetAgentSkillEnabled(...args),
     setAgentRuntimeSkillEnabled: (...args: unknown[]) =>
@@ -123,6 +125,7 @@ function renderSkillsTab(
   agentOverrides: Partial<Agent> = {},
   runtime: AgentRuntime | null = null,
   currentUserId: string | null = "user-1",
+  canEdit = true,
 ) {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -139,6 +142,7 @@ function renderSkillsTab(
           agent={{ ...agent, ...agentOverrides }}
           runtime={runtime}
           currentUserId={currentUserId}
+          canEdit={canEdit}
         />
       </QueryClientProvider>
     </I18nProvider>,
@@ -327,5 +331,47 @@ describe("SkillsTab", () => {
     expect(
       await screen.findByText("Couldn't discover runtime skills. Try again."),
     ).toBeInTheDocument();
+  });
+
+  it("shows organization skills on a projection as read-only", async () => {
+    const user = userEvent.setup();
+    mockGetAgentSkill.mockResolvedValue({
+      id: "skill-org",
+      workspace_id: "ws-org",
+      name: "sql-gateway",
+      description: "Query safely",
+      content: "Use the gateway.",
+      files: [],
+      config: {},
+      created_by: null,
+      created_at: "",
+      updated_at: "",
+    });
+    renderSkillsTab(
+      {
+        source_agent_id: "source-1",
+        skills: [
+          {
+            id: "skill-org",
+            name: "sql-gateway",
+            description: "Query safely",
+            enabled: true,
+            inherited: true,
+          },
+        ],
+      },
+      null,
+      "user-1",
+      false,
+    );
+
+    expect(await screen.findByText("sql-gateway")).toBeInTheDocument();
+    expect(screen.getByText("From organization")).toBeInTheDocument();
+    expect(screen.queryByRole("switch")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: /sql-gateway/i }));
+    expect(await screen.findByText("Use the gateway.")).toBeInTheDocument();
+    expect(mockGetAgentSkill).toHaveBeenCalledWith("agent-1", "skill-org");
+    expect(mockGetSkill).not.toHaveBeenCalled();
   });
 });

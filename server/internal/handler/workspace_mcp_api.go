@@ -27,6 +27,9 @@ type WorkspaceMcpServerResponse struct {
 	Name        string `json:"name"`
 	Transport   string `json:"transport"`
 	Enabled     *bool  `json:"enabled,omitempty"`
+	// Inherited is set when a project projection is showing an MCP server
+	// bound on its organization source. Credentials stay off this payload.
+	Inherited bool `json:"inherited,omitempty"`
 	// AgentCount is how many live agents the entry is assigned to. Only the
 	// workspace library listing reports it; per-agent responses omit it.
 	AgentCount *int64 `json:"agent_count,omitempty"`
@@ -340,23 +343,10 @@ func (h *Handler) ListAgentMcpServers(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	rows, err := h.Queries.ListAgentMcpServers(r.Context(), agent.ID)
+	resp, err := h.displayAgentMcpServers(r.Context(), agent)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list the agent's MCP servers")
 		return
-	}
-	resp := make([]WorkspaceMcpServerResponse, 0, len(rows))
-	for _, row := range rows {
-		enabled := row.Enabled
-		resp = append(resp, WorkspaceMcpServerResponse{
-			ID:          uuidToString(row.ID),
-			WorkspaceID: uuidToString(row.WorkspaceID),
-			Name:        row.Name,
-			Transport:   mcpTransportOf(row.Config),
-			Enabled:     &enabled,
-			CreatedAt:   timestampToString(row.CreatedAt),
-			UpdatedAt:   timestampToString(row.UpdatedAt),
-		})
 	}
 	writeJSON(w, http.StatusOK, resp)
 }

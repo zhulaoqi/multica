@@ -771,6 +771,27 @@ describe("McpConfigTab workspace servers", () => {
     expect(screen.getByText(/From the workspace library/)).toBeInTheDocument();
   });
 
+  it("shows organization MCP servers on a projection as read-only", async () => {
+    workspaceMcp.assigned = [
+      wsServer({ id: "srv-org", name: "org-linear", inherited: true, enabled: true }),
+    ];
+    render(
+      <TestShell>
+        <McpConfigTab
+          agent={{ ...baseAgent, source_agent_id: "source-1", mcp_config: null }}
+          runtime={null}
+          currentUserId="user-1"
+          canEdit={false}
+          onSave={vi.fn()}
+        />
+      </TestShell>,
+    );
+
+    const row = (await screen.findByText("org-linear")).closest("li")!;
+    expect(within(row).getByText("From organization")).toBeVisible();
+    expect(within(row).queryByRole("switch")).toBeNull();
+  });
+
   // The defining property of this model: a library entry nobody assigned must
   // not appear as if the agent had it.
   it("does not show unassigned library servers as the agent's", async () => {

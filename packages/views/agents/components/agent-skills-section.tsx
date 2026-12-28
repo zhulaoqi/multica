@@ -92,7 +92,7 @@ export function AgentSkillsSection({
                 className={cn(
                   "group flex h-7 max-w-full items-center gap-1.5 rounded-md border bg-card pl-2 text-caption",
                   canEdit ? "pr-1" : "pr-2",
-                  paused && "text-muted-foreground",
+                  (paused || skill.inherited) && "text-muted-foreground opacity-70",
                 )}
               >
                 <SkillIcon className="size-3.5 shrink-0 text-muted-foreground" />

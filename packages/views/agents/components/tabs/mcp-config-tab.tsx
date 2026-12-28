@@ -44,6 +44,7 @@ import {
   DropdownMenuTrigger,
 } from "@multica/ui/components/ui/dropdown-menu";
 import { Switch } from "@multica/ui/components/ui/switch";
+import { cn } from "@multica/ui/lib/utils";
 import { toast } from "sonner";
 import {
   McpRemoveButton,
@@ -596,11 +597,28 @@ function McpWorkspaceServerRow({
   const { t } = useT("agents");
   const enabled = server.enabled !== false;
   return (
-    <li className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/30">
+    <li
+      className={cn(
+        "group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/30",
+        server.inherited && "opacity-70",
+      )}
+    >
       <McpTransportIcon transport={server.transport} />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-body font-medium">{server.name}</span>
+          <span
+            className={cn(
+              "truncate text-body font-medium",
+              server.inherited && "text-muted-foreground",
+            )}
+          >
+            {server.name}
+          </span>
+          {server.inherited ? (
+            <Badge variant="secondary">
+              {t(($) => $.tab_body.mcp_config.organization_badge)}
+            </Badge>
+          ) : null}
           {overridden && (
             <Badge variant="secondary">
               {t(($) => $.tab_body.mcp_config.workspace_overridden_badge)}

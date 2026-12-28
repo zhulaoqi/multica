@@ -715,6 +715,8 @@ export interface AgentSkillSummary {
   description: string;
 	/** Older servers omit this field; consumers must treat that as enabled. */
 	enabled?: boolean;
+	/** Set when a project projection is showing a skill bound on its organization source. */
+	inherited?: boolean;
 }
 
 export interface CreateAgentRequest {
@@ -929,6 +931,8 @@ export interface SkillSummary {
   updated_at: string;
   /** Present only when returned from an agent-scoped assignment endpoint. */
   enabled?: boolean;
+  /** Set when a project projection is showing a skill bound on its organization source. */
+  inherited?: boolean;
   /** Present on workspace skill lists after a backend that bulk-attaches labels. */
   labels?: Label[];
 }

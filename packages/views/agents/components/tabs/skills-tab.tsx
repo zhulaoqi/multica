@@ -46,7 +46,7 @@ import { SkillAddDialog } from "../skill-add-dialog";
 import { useT } from "../../../i18n";
 
 type SelectedSkill =
-  | { kind: "workspace"; id: string }
+  | { kind: "workspace"; id: string; inherited?: boolean }
   | { kind: "runtime"; skill: RuntimeLocalSkillSummary }
   | null;
 
@@ -77,8 +77,16 @@ export function SkillsTab({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [selected, setSelected] = useState<SelectedSkill>(null);
-  const selectedWorkspaceId = selected?.kind === "workspace" ? selected.id : "";
+  const selectedWorkspaceId =
+    selected?.kind === "workspace" && !selected.inherited ? selected.id : "";
+  const selectedInheritedId =
+    selected?.kind === "workspace" && selected.inherited ? selected.id : "";
   const detailQuery = useQuery(skillDetailOptions(wsId, selectedWorkspaceId));
+  const inheritedDetailQuery = useQuery({
+    queryKey: ["agents", agent.id, "skills", selectedInheritedId],
+    queryFn: () => api.getAgentSkill(agent.id, selectedInheritedId),
+    enabled: selectedInheritedId !== "",
+  });
 
   const refreshAgent = async () => {
     await qc.invalidateQueries({ queryKey: workspaceKeys.agents(wsId) });
@@ -175,12 +183,18 @@ export function SkillsTab({
           <ul className="divide-y rounded-lg border bg-surface-raised/40">
             {agent.skills.map((skill) => {
               const enabled = skill.enabled !== false;
+              const inherited = skill.inherited === true;
               const busy = busyId === skill.id;
               return (
-                <li key={skill.id} className="flex items-center gap-3 p-3">
+                <li
+                  key={skill.id}
+                  className={cn("flex items-center gap-3 p-3", inherited && "opacity-70")}
+                >
                   <button
                     type="button"
-                    onClick={() => setSelected({ kind: "workspace", id: skill.id })}
+                    onClick={() =>
+                      setSelected({ kind: "workspace", id: skill.id, inherited })
+                    }
                     className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span
@@ -192,15 +206,22 @@ export function SkillsTab({
                       <SkillIcon className="h-4 w-4" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={cn("block text-body font-medium", !enabled && "text-muted-foreground")}>
-                        {skill.name}
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className={cn("block truncate text-body font-medium", (!enabled || inherited) && "text-muted-foreground")}>
+                          {skill.name}
+                        </span>
+                        {inherited ? (
+                          <Badge variant="secondary">
+                            {t(($) => $.tab_body.skills.organization_badge)}
+                          </Badge>
+                        ) : null}
                       </span>
                       <span className="block truncate text-caption text-muted-foreground">
                         {skill.description || t(($) => $.tab_body.skills.no_description)}
                       </span>
                     </span>
                   </button>
-                  {canEdit && (
+                  {canEdit && !inherited && (
                     <>
                       {busy ? (
                         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground motion-reduce:animate-none" />
@@ -352,8 +373,18 @@ export function SkillsTab({
       <SkillDetailDialog
         selected={selected}
         onOpenChange={(open) => !open && setSelected(null)}
-        workspaceSkill={detailQuery.data}
-        loading={selected?.kind === "workspace" && detailQuery.isLoading}
+        workspaceSkill={
+          selected?.kind === "workspace" && selected.inherited
+            ? inheritedDetailQuery.data
+            : detailQuery.data
+        }
+        inherited={selected?.kind === "workspace" && selected.inherited === true}
+        loading={
+          selected?.kind === "workspace" &&
+          (selected.inherited
+            ? inheritedDetailQuery.isLoading
+            : detailQuery.isLoading)
+        }
       />
     </div>
   );
@@ -421,11 +452,13 @@ function SkillDetailDialog({
   selected,
   onOpenChange,
   workspaceSkill,
+  inherited = false,
   loading,
 }: {
   selected: SelectedSkill;
   onOpenChange: (open: boolean) => void;
   workspaceSkill?: Awaited<ReturnType<typeof api.getSkill>>;
+  inherited?: boolean;
   loading: boolean;
 }) {
   const { t } = useT("agents");
@@ -439,10 +472,12 @@ function SkillDetailDialog({
         <DialogHeader>
           <div className="flex items-center gap-2 pr-8">
             <DialogTitle>{title}</DialogTitle>
-            <Badge variant={runtimeSkill ? "secondary" : "outline"}>
+            <Badge variant={runtimeSkill || inherited ? "secondary" : "outline"}>
               {runtimeSkill
                 ? t(($) => $.tab_body.skills.inherited_badge)
-                : t(($) => $.tab_body.skills.workspace_badge)}
+                : inherited
+                  ? t(($) => $.tab_body.skills.organization_badge)
+                  : t(($) => $.tab_body.skills.workspace_badge)}
             </Badge>
           </div>
           {description && <DialogDescription>{description}</DialogDescription>}

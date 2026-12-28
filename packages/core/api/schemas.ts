@@ -3698,6 +3698,7 @@ export const SkillSummarySchema = z.object({
   created_at: z.string().optional().default(""),
   updated_at: z.string().optional().default(""),
   enabled: z.boolean().optional(),
+  inherited: z.boolean().optional(),
   // Catch-to-empty so a missing/malformed labels field cannot fail the
   // whole skill (or the list it lives in). Older backends omit it; the
   // filter treats an empty array as "no labels".
@@ -3828,6 +3829,7 @@ export const WorkspaceMcpServerSchema = z.object({
   name: z.string().default(""),
   transport: z.string().default("unknown"),
   enabled: z.boolean().optional(),
+  inherited: z.boolean().optional(),
   // Older servers omit it; a malformed value drops to "unknown" rather than
   // failing the whole list.
   agent_count: z.number().int().nonnegative().optional().catch(undefined),

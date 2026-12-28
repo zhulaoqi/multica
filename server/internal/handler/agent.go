@@ -1297,6 +1297,14 @@ func (h *Handler) ListAgents(w http.ResponseWriter, r *http.Request) {
 		if skills, ok := skillMap[resp.ID]; ok {
 			resp.Skills = skills
 		}
+		if a.SourceAgentID.Valid {
+			skills, err := h.displayAgentSkills(r.Context(), a)
+			if err != nil {
+				writeError(w, http.StatusInternalServerError, "failed to load agent skills")
+				return
+			}
+			resp.Skills = skills
+		}
 		// Agent actors NEVER see mcp_config secrets, even when their host's
 		// PAT would normally satisfy the owner/admin role gate. Otherwise an
 		// agent running under an owner's daemon could read other agents'
@@ -1365,7 +1373,7 @@ func (h *Handler) GetAgent(w http.ResponseWriter, r *http.Request) {
 	// AgentSkillSummary only needs id/name/description, and reading large
 	// SKILL.md bodies just to discard them is the exact regression we fixed
 	// in #2174.
-	if err := h.attachAgentSkills(r.Context(), &resp, agent.ID); err != nil {
+	if err := h.attachAgentSkills(r.Context(), &resp, agent); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to load agent skills")
 		return
 	}
@@ -1771,7 +1779,7 @@ func (h *Handler) CreateAgent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	resp := h.agentToResponse(created)
-	if err := h.attachAgentSkills(r.Context(), &resp, created.ID); err != nil {
+	if err := h.attachAgentSkills(r.Context(), &resp, created); err != nil {
 		slog.Warn("create agent: load skills for response failed", append(logger.RequestAttrs(r), "error", err, "agent_id", uuidToString(created.ID))...)
 	}
 	if err := h.enrichAgentResponseWithTargets(r.Context(), &resp, created.ID); err != nil {
@@ -2584,7 +2592,7 @@ func (h *Handler) UpdateAgent(w http.ResponseWriter, r *http.Request) {
 	// response (and the broadcast that mirrors it) in sync with reality.
 	// Without this, callers see "skills": [] after every metadata-only
 	// update and assume their bindings were cleared — see #3459.
-	if err := h.attachAgentSkills(r.Context(), &resp, updated.ID); err != nil {
+	if err := h.attachAgentSkills(r.Context(), &resp, updated); err != nil {
 		slog.Warn("load agent skills after update failed", append(logger.RequestAttrs(r), "error", err, "agent_id", id)...)
 		writeError(w, http.StatusInternalServerError, "failed to load agent skills")
 		return
@@ -2611,24 +2619,15 @@ func (h *Handler) UpdateAgent(w http.ResponseWriter, r *http.Request) {
 // table for the given agent. agentToResponse zeros the field; mutation
 // handlers that don't refresh it would otherwise serve a misleading
 // empty array on every successful response (#3459).
-func (h *Handler) attachAgentSkills(ctx context.Context, resp *AgentResponse, agentID pgtype.UUID) error {
-	skills, err := h.Queries.ListAgentSkillSummaries(ctx, agentID)
+func (h *Handler) attachAgentSkills(ctx context.Context, resp *AgentResponse, agent db.Agent) error {
+	skills, err := h.displayAgentSkills(ctx, agent)
 	if err != nil {
 		return err
 	}
 	if len(skills) == 0 {
 		return nil
 	}
-	out := make([]AgentSkillSummary, len(skills))
-	for i, s := range skills {
-		out[i] = AgentSkillSummary{
-			ID:          uuidToString(s.ID),
-			Name:        s.Name,
-			Description: s.Description,
-			Enabled:     s.Enabled,
-		}
-	}
-	resp.Skills = out
+	resp.Skills = skills
 	return nil
 }
 
@@ -2862,7 +2861,7 @@ func (h *Handler) ArchiveAgent(w http.ResponseWriter, r *http.Request) {
 	wsID := uuidToString(archived.WorkspaceID)
 	slog.Info("agent archived", append(logger.RequestAttrs(r), "agent_id", id, "workspace_id", wsID)...)
 	resp := h.agentToResponse(archived)
-	if err := h.attachAgentSkills(r.Context(), &resp, archived.ID); err != nil {
+	if err := h.attachAgentSkills(r.Context(), &resp, archived); err != nil {
 		slog.Warn("load agent skills after archive failed", append(logger.RequestAttrs(r), "error", err, "agent_id", id)...)
 		writeError(w, http.StatusInternalServerError, "failed to load agent skills")
 		return
@@ -2935,7 +2934,7 @@ func (h *Handler) RestoreAgent(w http.ResponseWriter, r *http.Request) {
 	wsID := uuidToString(restored.WorkspaceID)
 	slog.Info("agent restored", append(logger.RequestAttrs(r), "agent_id", id, "workspace_id", wsID)...)
 	resp := h.agentToResponse(restored)
-	if err := h.attachAgentSkills(r.Context(), &resp, restored.ID); err != nil {
+	if err := h.attachAgentSkills(r.Context(), &resp, restored); err != nil {
 		slog.Warn("load agent skills after restore failed", append(logger.RequestAttrs(r), "error", err, "agent_id", id)...)
 		writeError(w, http.StatusInternalServerError, "failed to load agent skills")
 		return
