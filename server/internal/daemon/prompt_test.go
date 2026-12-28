@@ -454,6 +454,19 @@ func TestBuildPromptLegacyServerKeepsBriefingBasedLeaderRole(t *testing.T) {
 	}
 }
 
+func TestBuildChatPromptTeachesAskerScopedProgress(t *testing.T) {
+	out := buildChatPrompt(Task{ChatSessionID: "sess-1", ChatMessage: "adclaw 进度怎么样"})
+	for _, want := range []string{
+		"multica progress --workspace",
+		"person asking",
+		"multica workspace list",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("chat prompt missing %q\n--- output ---\n%s", want, out)
+		}
+	}
+}
+
 func TestBuildChatPromptAttachmentIDsCanBeBoundToCreatedIssues(t *testing.T) {
 	task := Task{
 		ChatSessionID: "sess-1",

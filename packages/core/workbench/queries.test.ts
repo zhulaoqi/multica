@@ -66,6 +66,17 @@ describe("workbench schemas", () => {
     });
   });
 
+  it("reads a progress inquiry without creating a dispatch", () => {
+    const parsed = DispatchWorkResponseSchema.parse({
+      inquiry: true,
+      reply: "adclaw 进行中的事项：\n1. ADC-3 — 发布检查（进行中）",
+    });
+    expect(parsed).toMatchObject({
+      inquiry: true,
+      reply: "adclaw 进行中的事项：\n1. ADC-3 — 发布检查（进行中）",
+    });
+  });
+
   it("rejects a dispatch response without an issue", () => {
     const result = DispatchWorkResponseSchema.safeParse({
       issue: null,

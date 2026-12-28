@@ -41,6 +41,7 @@ type Router struct {
 	tasks      TaskEnqueuer
 	reader     SessionReader
 	dispatcher OrgDispatcher
+	progress   ProgressAnswerer
 	lifecycle  ChannelChatLifecycle
 
 	batcher *pendingBatcher
@@ -82,6 +83,14 @@ type RouterConfig struct {
 	// Dispatcher enables the /dispatch command. Nil leaves /dispatch as an
 	// unavailable command: the message is stored but starts no work.
 	Dispatcher OrgDispatcher
+	// Progress answers a progress question before a chat run starts. Nil
+	// leaves every free sentence on the chat path.
+	Progress ProgressAnswerer
+}
+
+// ProgressAnswerer looks up progress the sender is allowed to see.
+type ProgressAnswerer interface {
+	AnswerProgress(ctx context.Context, userID pgtype.UUID, text string) (string, error)
 }
 
 // NewRouter builds a Router around the shared (platform-agnostic) services:
@@ -108,6 +117,7 @@ func NewRouter(issues IssueCreator, tasks TaskEnqueuer, reader SessionReader, cf
 		tasks:        tasks,
 		reader:       reader,
 		dispatcher:   cfg.Dispatcher,
+		progress:     cfg.Progress,
 		lifecycle:    cfg.Lifecycle,
 		replyTimeout: cfg.ReplyTimeout,
 		mediaTimeout: cfg.MediaTimeout,
@@ -408,6 +418,19 @@ func (r *Router) processClaimed(ctx context.Context, set ResolverSet, msg channe
 			DropReason:     DropReasonInvokeDenied,
 			InstallationID: inst.ID,
 			Sender:         msg.Source.SenderID,
+		}, finalizeMark, nil
+	}
+
+	if r.progress != nil && service.ClassifyProgressInquiry(msg.CommandText) != service.InquiryNone {
+		reply, err := r.progress.AnswerProgress(ctx, identity.UserID, msg.CommandText)
+		if err != nil {
+			return Result{}, finalizeRelease, fmt.Errorf("answer progress inquiry: %w", err)
+		}
+		return Result{
+			Outcome:        OutcomeProgressInquiry,
+			InstallationID: inst.ID,
+			Sender:         msg.Source.SenderID,
+			ReplyText:      reply,
 		}, finalizeMark, nil
 	}
 

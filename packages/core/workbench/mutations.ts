@@ -3,12 +3,13 @@ import { api } from "../api";
 import { issueKeys } from "../issues/queries";
 import { createSafeId } from "../utils";
 import { workbenchKeys } from "./queries";
-import type {
-  DispatchCommentResponse,
-  DispatchListItem,
-  DispatchStatusResponse,
-  DispatchWorkInput,
-  DispatchWorkResponse,
+import {
+  isDispatchInquiry,
+  type DispatchCommentResponse,
+  type DispatchListItem,
+  type DispatchStatusResponse,
+  type DispatchWorkInput,
+  type DispatchWorkResponse,
 } from "./schemas";
 
 export interface DispatchWorkVariables {
@@ -36,6 +37,8 @@ export function useDispatchWork(wsId: string) {
       return api.dispatchWork(input);
     },
     onSuccess: (data) => {
+      // A progress answer creates no thread, so the history cache stays put.
+      if (isDispatchInquiry(data)) return;
       // Show the new thread immediately; the invalidation below replaces this
       // provisional row with the server's leader_state as it changes.
       const item: DispatchListItem = {
@@ -139,6 +142,7 @@ export function useReassignDispatch(wsId: string) {
   return useMutation<DispatchWorkResponse, unknown, ReassignDispatchVariables>({
     mutationFn: ({ issueId, unitId }) => api.reassignDispatch(issueId, unitId),
     onSuccess: (data) => {
+      if (isDispatchInquiry(data)) return;
       qc.setQueryData<DispatchListItem[]>(
         workbenchKeys.dispatches(wsId),
         (previous) =>

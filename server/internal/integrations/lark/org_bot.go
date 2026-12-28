@@ -89,6 +89,9 @@ type OrgBotConfig struct {
 	Context     OrgBotContextStore
 	Chat        OrgBotChatStore
 	Attachments OrgBotAttachmentStore
+	// Progress answers a progress question in place. Nil leaves every free
+	// sentence on the dispatch path.
+	Progress OrgBotProgress
 
 	AppURL string
 	Logger *slog.Logger
@@ -241,6 +244,11 @@ func (b *OrgBot) reply(ctx context.Context, msg InboundMessage) (string, Dispatc
 	if chatCommand, ok := parseOrgChatCommand(command); ok {
 		return b.chatCommandReply(ctx, msg, chatCommand)
 	}
+	if msg.ThreadID == "" {
+		if reply, result, handled, err := b.progressReply(ctx, msg, command); handled || err != nil {
+			return reply, result, err
+		}
+	}
 
 	cmd, ok := engine.ParseDispatchCommand(command)
 	if !ok {
@@ -346,6 +354,29 @@ func (b *OrgBot) reply(ctx context.Context, msg InboundMessage) (string, Dispatc
 // senderUser resolves the Feishu sender. unbound is true when the sender has
 // no login identity; infrastructure failures come back as errors so the
 // connector retries instead of telling a real member they have no account.
+// OrgBotProgress answers a progress question for the person who sent it.
+type OrgBotProgress interface {
+	AnswerProgress(ctx context.Context, userID pgtype.UUID, text string) (string, error)
+}
+
+func (b *OrgBot) progressReply(ctx context.Context, msg InboundMessage, text string) (string, DispatchResult, bool, error) {
+	if b.cfg.Progress == nil || service.ClassifyProgressInquiry(text) == service.InquiryNone {
+		return "", DispatchResult{}, false, nil
+	}
+	userID, unbound, err := b.senderUser(ctx, msg)
+	if err != nil {
+		return "", DispatchResult{}, true, err
+	}
+	if unbound {
+		return b.loginPromptReply(), DispatchResult{Outcome: OutcomeNeedsBinding}, true, nil
+	}
+	reply, err := b.cfg.Progress.AnswerProgress(ctx, userID, text)
+	if err != nil {
+		return "", DispatchResult{}, true, err
+	}
+	return reply, DispatchResult{Outcome: OutcomeIngested}, true, nil
+}
+
 func (b *OrgBot) senderUser(ctx context.Context, msg InboundMessage) (pgtype.UUID, bool, error) {
 	identity, err := b.cfg.Identity.GetFeishuIdentityByOpenID(ctx, string(msg.SenderOpenID))
 	if errors.Is(err, pgx.ErrNoRows) {

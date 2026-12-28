@@ -250,6 +250,7 @@ type Handler struct {
 	// Attention owns the agent -> human HITL request lifecycle.
 	Attention          *service.AttentionService
 	OrgDispatchService *service.OrgDispatchService
+	ProgressInquiry    *service.ProgressInquiry
 	AutopilotService   *service.AutopilotService
 	// Entitlements supplies workspace-scoped commercial gates. A nil provider
 	// preserves self-hosted behavior without extra reads.
@@ -609,6 +610,7 @@ func New(queries *db.Queries, txStarter txStarter, hub *realtime.Hub, bus *event
 	}
 	h.PRRefresh = ghsnapshot.NewManager(ghClient, queries, txStarter, h.broadcastPRSnapshotApplied)
 	taskSvc.PRSnapshotsEnabled = h.PRRefresh.Enabled()
+	h.ProgressInquiry = &service.ProgressInquiry{Queries: queries, DB: executor, Chat: h.OrgDispatchService}
 
 	return h
 }

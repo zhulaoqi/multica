@@ -315,6 +315,7 @@ func dispatchResultFromEngine(res engine.Result) DispatchResult {
 		IssueUsageHadMedia: res.IssueUsageHadMedia,
 		DispatchUnitName:   res.DispatchUnitName,
 		DispatchCandidates: res.DispatchCandidates,
+		ReplyText:          res.ReplyText,
 	}
 }
 

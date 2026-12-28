@@ -339,6 +339,21 @@ describe("WorkbenchPage", () => {
     );
   });
 
+  it("shows a progress answer without opening a new thread", async () => {
+    state.mutateAsync.mockResolvedValue({
+      inquiry: true,
+      reply: "adclaw 进行中的事项：\n1. ADC-3 — 发布检查（进行中）",
+    });
+    renderPage();
+
+    await submitText("看下adclaw下面的工作情况");
+
+    expect(await screen.findByText(/ADC-3/)).toBeInTheDocument();
+    expect(state.replace).not.toHaveBeenCalledWith(
+      expect.stringContaining("dispatch="),
+    );
+  });
+
   it("sends the trimmed text and opens the new thread", async () => {
     state.mutateAsync.mockResolvedValue(dispatchResponse());
     renderPage();

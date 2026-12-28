@@ -118,6 +118,7 @@ const (
 	OutcomeDispatchLeaderUnavailable Outcome = "dispatch_leader_unavailable"
 	OutcomeDispatchLeaderOffline     Outcome = "dispatch_leader_offline"
 	OutcomeDispatchUnbound           Outcome = "dispatch_unbound"
+	OutcomeProgressInquiry           Outcome = "progress_inquiry"
 )
 
 // DispatchResult is the Feishu-side verdict the OutcomeReplier consumes to
@@ -150,4 +151,6 @@ type DispatchResult struct {
 	// DispatchCandidates lists the department paths a /dispatch could mean
 	// when the name did not resolve to exactly one.
 	DispatchCandidates []string
+	// ReplyText is the progress answer for OutcomeProgressInquiry.
+	ReplyText string
 }

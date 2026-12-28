@@ -52,6 +52,7 @@ type feishuOrgBotWorker struct {
 	router      lark.OrgBotRouter
 	chat        lark.OrgBotChatStore
 	attachments lark.OrgBotAttachmentStore
+	progress    lark.OrgBotProgress
 	client      lark.APIClient
 	connector   lark.EventConnector
 	creds       lark.InstallationCredentials
@@ -101,6 +102,7 @@ func registerFeishuOrgBot(h *handler.Handler, queries *db.Queries, appURL string
 		router:      h.OrgDispatchService,
 		chat:        h.OrgDispatchService,
 		attachments: orgBotAttachmentStore{handler: h},
+		progress:    h.ProgressInquiry,
 		client:      client,
 		connector:   connector,
 		creds:       creds,
@@ -245,6 +247,7 @@ func (w *feishuOrgBotWorker) ensure(ctx context.Context) error {
 		Context:        lark.NewDBOrgBotContext(w.queries),
 		Chat:           w.chat,
 		Attachments:    w.attachments,
+		Progress:       w.progress,
 		AppURL:         w.appURL,
 		Logger:         w.logger,
 	})

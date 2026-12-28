@@ -50,6 +50,9 @@ const (
 	// OutcomeDispatchUnbound — the sender may browse and review but has not
 	// bound an Agent yet, so the request would have no twin to answer for it.
 	OutcomeDispatchUnbound Outcome = "dispatch_unbound"
+	// OutcomeProgressInquiry — the sender asked about progress. The reply is
+	// the lookup result; no chat run and no issue are created.
+	OutcomeProgressInquiry Outcome = "progress_inquiry"
 )
 
 // DropReason enumerates the drop-audit categories. Values match the legacy
@@ -100,6 +103,8 @@ type Result struct {
 	// when the query did not resolve to exactly one, so the replier can ask
 	// for a full path.
 	DispatchCandidates []string
+	// ReplyText is the progress answer sent for OutcomeProgressInquiry.
+	ReplyText string
 	// runScheduled reports whether this ingest scheduled a normal chat run.
 	// It is Router-internal state: repliers must continue to use Outcome.
 	runScheduled bool

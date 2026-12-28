@@ -112,6 +112,11 @@ func NewOutboundReplier(cfg OutboundReplierConfig) *OutboundReplier {
 // propagated: the replier runs detached from the inbound ACK path.
 func (r *OutboundReplier) Reply(ctx context.Context, inst engine.ResolvedInstallation, msg channel.InboundMessage, res engine.Result) {
 	switch res.Outcome {
+	case engine.OutcomeProgressInquiry:
+		if err := r.postResult(ctx, inst, msg, res, res.ReplyText); err != nil {
+			r.logger.WarnContext(ctx, "slack replier: progress inquiry reply failed",
+				"installation_id", util.UUIDToString(inst.ID), "error", err)
+		}
 	case engine.OutcomeNeedsBinding:
 		if err := r.sendBindingPrompt(ctx, inst, msg, res); err != nil {
 			r.logger.WarnContext(ctx, "slack replier: binding prompt failed",

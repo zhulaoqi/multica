@@ -129,6 +129,11 @@ func (r *OutboundReplier) Reply(ctx context.Context, inst engine.ResolvedInstall
 	c := copyFor(localeFor(ctx, r.languages, inst.ID, aibotChatTypeFromChannel(msg.Source.ChatType), msg.Source.SenderID))
 
 	switch res.Outcome {
+	case engine.OutcomeProgressInquiry:
+		if err := r.post(ctx, inst, msg, res.ReplyText); err != nil {
+			r.logger.WarnContext(ctx, "wecom replier: progress inquiry reply failed",
+				"installation_id", util.UUIDToString(inst.ID), "error", err)
+		}
 	case engine.OutcomeNeedsBinding:
 		if err := r.sendBindingPrompt(ctx, inst, msg, res, c); err != nil {
 			r.logger.WarnContext(ctx, "wecom replier: binding prompt failed",

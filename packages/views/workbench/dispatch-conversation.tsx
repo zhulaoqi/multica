@@ -36,8 +36,9 @@ import type { ChildProgress, DispatchPhase } from "./use-workbench-conversation"
 export interface WorkbenchAttempt {
   id: string;
   text: string;
-  status: "pending" | "failed";
+  status: "pending" | "failed" | "answered";
   error?: unknown;
+  reply?: string;
   candidates: DispatchCandidate[];
   /** Uploaded files to render and send again with a retry or picked department. */
   attachments: Attachment[];
@@ -336,7 +337,7 @@ export function DispatchAttemptConversation({
         <span className="mt-0.5 shrink-0">
           {attempt.status === "pending" ? (
             <Spinner className="size-4 text-muted-foreground" />
-          ) : (
+          ) : attempt.status === "answered" ? null : (
             <CircleAlert className="size-4 text-destructive" aria-hidden />
           )}
         </span>
@@ -349,6 +350,8 @@ export function DispatchAttemptConversation({
           ) : null}
           {attempt.status === "pending" ? (
             <p className="text-body">{t(($) => $.page.routing)}</p>
+          ) : attempt.status === "answered" ? (
+            <p className="whitespace-pre-wrap text-body">{attempt.reply}</p>
           ) : (
             <>
               {attempt.candidates.length > 0 ? (

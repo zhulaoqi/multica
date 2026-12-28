@@ -1771,6 +1771,57 @@ func (q *Queries) ListIssuesByIDsAnyWorkspace(ctx context.Context, issueIds []pg
 	return items, nil
 }
 
+const listIssuesForProgress = `-- name: ListIssuesForProgress :many
+SELECT id, title, status, priority, number, updated_at
+FROM issue
+WHERE workspace_id = $1
+ORDER BY updated_at DESC, number DESC
+LIMIT $2
+`
+
+type ListIssuesForProgressParams struct {
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+	Limit       int32       `json:"limit"`
+}
+
+type ListIssuesForProgressRow struct {
+	ID        pgtype.UUID        `json:"id"`
+	Title     string             `json:"title"`
+	Status    string             `json:"status"`
+	Priority  string             `json:"priority"`
+	Number    int32              `json:"number"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
+// Recent issues for the asker-scoped progress read. The caller applies
+// workspace access, department visibility, and open-status filtering.
+func (q *Queries) ListIssuesForProgress(ctx context.Context, arg ListIssuesForProgressParams) ([]ListIssuesForProgressRow, error) {
+	rows, err := q.db.Query(ctx, listIssuesForProgress, arg.WorkspaceID, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListIssuesForProgressRow{}
+	for rows.Next() {
+		var i ListIssuesForProgressRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Status,
+			&i.Priority,
+			&i.Number,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOpenIssues = `-- name: ListOpenIssues :many
 SELECT i.id, i.workspace_id, i.title, i.description, i.status, i.priority,
        i.assignee_type, i.assignee_id, i.creator_type, i.creator_id,

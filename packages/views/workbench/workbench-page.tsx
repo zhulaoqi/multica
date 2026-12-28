@@ -55,6 +55,7 @@ import {
   useMyDispatches,
   type DispatchCandidate,
   type DispatchListItem,
+  isDispatchInquiry,
 } from "@multica/core/workbench";
 import type { RequestableProject } from "@multica/core/api";
 import {
@@ -533,6 +534,18 @@ function DispatchWorkbench() {
         attachmentIds:
           files.length > 0 ? files.map((attachment) => attachment.id) : undefined,
       });
+      if (isDispatchInquiry(result)) {
+        setAttempts((prev) =>
+          prev.map((attempt) =>
+            attempt.id === id
+              ? { ...attempt, status: "answered", reply: result.reply }
+              : attempt,
+          ),
+        );
+        setText("");
+        setAttachments([]);
+        return;
+      }
       setAttempts((prev) => prev.filter((attempt) => attempt.id !== id));
       setText("");
       setAttachments([]);

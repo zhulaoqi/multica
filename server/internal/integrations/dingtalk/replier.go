@@ -117,6 +117,11 @@ func (r *OutboundReplier) Reply(ctx context.Context, inst engine.ResolvedInstall
 		}
 	}
 	switch res.Outcome {
+	case engine.OutcomeProgressInquiry:
+		if err := r.post(ctx, inst, msg, res.ReplyText); err != nil {
+			r.logger.WarnContext(ctx, "dingtalk replier: progress inquiry reply failed",
+				"installation_id", util.UUIDToString(inst.ID), "error", err)
+		}
 	case engine.OutcomeNeedsBinding:
 		if err := r.sendBindingPrompt(ctx, inst, msg, res); err != nil {
 			r.logger.WarnContext(ctx, "dingtalk replier: binding prompt failed",

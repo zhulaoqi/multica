@@ -53,6 +53,8 @@ type dispatchWorkRef struct {
 type dispatchWorkResponse struct {
 	Issue    IssueResponse   `json:"issue"`
 	Dispatch dispatchWorkRef `json:"dispatch"`
+	Inquiry  bool            `json:"inquiry,omitempty"`
+	Reply    string          `json:"reply,omitempty"`
 }
 
 type dispatchListItem struct {
@@ -112,6 +114,16 @@ func (h *Handler) DispatchWork(w http.ResponseWriter, r *http.Request) {
 	text := strings.TrimSpace(body.Text)
 	if text == "" {
 		writeErrorCode(w, http.StatusBadRequest, "dispatch_text_required", "text is required")
+		return
+	}
+	if kind := service.ClassifyProgressInquiry(text); kind != service.InquiryNone {
+		reply, err := h.progressInquiry().AnswerProgress(r.Context(), member.UserID, text)
+		if err != nil {
+			slog.Error("progress inquiry failed", append(logger.RequestAttrs(r), "error", err)...)
+			writeError(w, http.StatusInternalServerError, "could not read progress")
+			return
+		}
+		writeJSON(w, http.StatusOK, dispatchWorkResponse{Inquiry: true, Reply: reply})
 		return
 	}
 	clientID, ok := parseUUIDOrBadRequest(w, body.ClientRequestID, "client_request_id")

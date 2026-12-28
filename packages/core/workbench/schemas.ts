@@ -29,7 +29,7 @@ export const DispatchCandidateSchema = z
   })
   .loose();
 
-export const DispatchWorkResponseSchema = z
+const DispatchCreatedResponseSchema = z
   .object({
     issue: IssueSchema,
     dispatch: z
@@ -46,6 +46,18 @@ export const DispatchWorkResponseSchema = z
       .loose(),
   })
   .loose();
+
+const DispatchInquiryResponseSchema = z
+  .object({
+    inquiry: z.literal(true),
+    reply: z.string(),
+  })
+  .loose();
+
+export const DispatchWorkResponseSchema = z.union([
+  DispatchInquiryResponseSchema,
+  DispatchCreatedResponseSchema,
+]);
 
 /** An open intake blocker: what is done, what is missing, what it costs. */
 export const DispatchBlockerSchema = z
@@ -187,6 +199,12 @@ export const DispatchStatusResponseSchema = z
 
 export type DispatchCandidate = z.infer<typeof DispatchCandidateSchema>;
 export type DispatchWorkResponse = z.infer<typeof DispatchWorkResponseSchema>;
+
+export function isDispatchInquiry(
+  result: DispatchWorkResponse,
+): result is Extract<DispatchWorkResponse, { inquiry: true }> {
+  return "inquiry" in result && result.inquiry === true;
+}
 export type DispatchListItem = z.infer<typeof DispatchListItemSchema>;
 export type DispatchBlocker = z.infer<typeof DispatchBlockerSchema>;
 export type DispatchProgress = z.infer<typeof DispatchProgressSchema>;

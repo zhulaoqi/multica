@@ -56,7 +56,7 @@ func (n *noopReplier) Reply(ctx context.Context, inst Installation, msg InboundM
 	case OutcomeNeedsBinding, OutcomeAgentOffline, OutcomeAgentArchived, OutcomeFreshPending, OutcomeChatStarted, OutcomeIssueUsage,
 		OutcomeDispatchUsage, OutcomeDispatchCreated, OutcomeDispatchAmbiguous,
 		OutcomeDispatchNoAccess, OutcomeDispatchNoAgents, OutcomeDispatchLeaderUnavailable,
-		OutcomeDispatchLeaderOffline, OutcomeDispatchUnbound:
+		OutcomeDispatchLeaderOffline, OutcomeDispatchUnbound, OutcomeProgressInquiry:
 		n.log.Warn("lark outcome replier: outbound reply skipped (replier not wired)",
 			"outcome", string(res.Outcome),
 			"installation_id", uuidString(inst.ID),
@@ -267,6 +267,14 @@ func (r *LarkOutcomeReplier) Reply(ctx context.Context, inst Installation, msg I
 	case OutcomeDispatchUnbound:
 		if err := r.sendChatNotice(ctx, inst, msg, dispatchUnboundCopy); err != nil {
 			r.log.Warn("lark outcome replier: dispatch unbound reply failed",
+				"installation_id", uuidString(inst.ID),
+				"chat_id", string(msg.ChatID),
+				"err", err.Error(),
+			)
+		}
+	case OutcomeProgressInquiry:
+		if err := r.sendChatNotice(ctx, inst, msg, res.ReplyText); err != nil {
+			r.log.Warn("lark outcome replier: progress inquiry reply failed",
 				"installation_id", uuidString(inst.ID),
 				"chat_id", string(msg.ChatID),
 				"err", err.Error(),

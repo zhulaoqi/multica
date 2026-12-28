@@ -767,6 +767,8 @@ func buildChatPrompt(task Task) string {
 	default:
 		b.WriteString("Audience: direct room.\n\n")
 	}
+	b.WriteString("To check progress in another workspace, run `multica progress --workspace <name> --output json`. The lookup follows the person asking, not this run's workspace. Do not use `multica workspace list` or `multica issue list` for that: those commands stay inside this run's workspace. A workspace the person asking cannot open returns not found.\n\n")
+
 	// Channel awareness (MUL-3871). When the session is backed by an IM channel,
 	// the agent must KNOW it is operating inside that channel — otherwise an ask
 	// like "what did you just talk about" sends it to read Multica instead of the

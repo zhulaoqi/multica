@@ -802,3 +802,12 @@ WHERE id = ANY(sqlc.arg('issue_ids')::uuid[]);
 -- The caller buckets terminal vs open with each parent's own status catalog.
 SELECT parent_issue_id, status FROM issue
 WHERE parent_issue_id = ANY(sqlc.arg('parent_ids')::uuid[]);
+
+-- name: ListIssuesForProgress :many
+-- Recent issues for the asker-scoped progress read. The caller applies
+-- workspace access, department visibility, and open-status filtering.
+SELECT id, title, status, priority, number, updated_at
+FROM issue
+WHERE workspace_id = $1
+ORDER BY updated_at DESC, number DESC
+LIMIT $2;
