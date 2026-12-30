@@ -165,6 +165,8 @@ type OrgDispatchService struct {
 	// target from the catalog and reports its confidence. Nil, disabled, a
 	// failure or a low-confidence answer falls through to LLM.
 	Decider RouteDecider
+	// Delivery plans and splits a new dispatch before any executor starts.
+	Delivery *DeliveryService
 }
 
 // Dispatch creates the root issue for one department. The squad leader is the
@@ -276,7 +278,8 @@ func (s *OrgDispatchService) Dispatch(ctx context.Context, p OrgDispatchParams) 
 		AttachmentIDs: p.AttachmentIDs,
 		OrgUnitID:     unit.ID,
 	}, IssueCreateOpts{
-		Platform: p.Platform,
+		Platform:                p.Platform,
+		SkipAssignedTaskEnqueue: s.Delivery != nil,
 		// Squad and department issues are created here, not in dispatchToProject.
 		// The subscriber listener reads the creator from this payload; without
 		// it nobody is subscribed, so comments and status changes never become
@@ -299,6 +302,20 @@ func (s *OrgDispatchService) Dispatch(ctx context.Context, p OrgDispatchParams) 
 
 	if err := s.recordOrigin(ctx, created.Issue, unit.ID, squad.ID, personal, p); err != nil {
 		return OrgDispatchResult{}, err
+	}
+	if s.Delivery != nil {
+		candidates, wip, maxChildren, err := s.Delivery.SquadCandidates(ctx, squad)
+		if err != nil {
+			return OrgDispatchResult{}, err
+		}
+		if err := s.Delivery.Apply(ctx, DeliveryApplyInput{
+			Issue: created.Issue, ActorID: p.ActorID, Candidates: candidates, WIPLimit: wip, MaxChildren: maxChildren,
+			StartUnsplit: func(ctx context.Context, issue db.Issue) error {
+				return s.Delivery.StartOriginal(ctx, issue, p.ActorID)
+			},
+		}); err != nil {
+			slog.Warn("dispatch: delivery plan failed", "issue_id", util.UUIDToString(created.Issue.ID), "error", err)
+		}
 	}
 	return OrgDispatchResult{Issue: created.Issue, Squad: squad, Unit: unit, Project: project, Personal: personal}, nil
 }

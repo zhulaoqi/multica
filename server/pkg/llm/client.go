@@ -48,6 +48,10 @@
 //     caller's project module catalog (id, product, module, scope) and the
 //     utterance. Agent names are not included. A disabled client or a failed
 //     call creates no issue.
+//   - Delivery planning and digest — server/internal/service/delivery.go.
+//     Sends the request title and description plus the assignee id/name list
+//     the planner may choose from. A disabled client skips planning and starts
+//     the original single task.
 //   - Dispatch routing — server/internal/service/org_dispatch_route.go. Only
 //     when no department or project name matched: sends the request text (at
 //     most 4000 runes) and the catalog of targets the requester may hand work —

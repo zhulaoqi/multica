@@ -41,6 +41,13 @@ export const issueDetailOptions = (wsId: string | null, id: string) =>
     enabled: !!wsId && !!id,
   });
 
+export const issueDeliveryOptions = (wsId: string | null, id: string) =>
+  queryOptions({
+    queryKey: [...issueKeys.detail(wsId, id), "delivery"] as const,
+    queryFn: ({ signal }) => api.getIssueDelivery(id, { signal }),
+    enabled: !!wsId && !!id,
+  });
+
 /**
  * Single query over the full issue timeline (ASC, oldest first). Mirrors
  * web's `issueTimelineOptions` post-#2322 — server returns the whole list

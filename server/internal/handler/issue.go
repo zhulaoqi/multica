@@ -3994,6 +3994,10 @@ func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			return
 		}
+		if h.parentReviewBlocked(r, prevIssue, statusKey) {
+			writeError(w, http.StatusConflict, "子任务还没全部结束")
+			return
+		}
 		statusKeyForGuard = statusKey
 		params.Status = pgtype.Text{String: statusKey, Valid: true}
 	}

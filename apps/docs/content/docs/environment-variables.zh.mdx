@@ -231,6 +231,7 @@ MULTICA_PUBLIC_URL=https://api.multica.example.com
 - **后续提问建议**（智能体回复下方的按钮）—— 发送对话末尾的内容：最多 6 条消息，其中被追问的那条回复上限 3000 字符，更早的每条上限 800 字符。
 - **派活路由**（`/home` 的输入框和飞书派活），仅在请求里没有点名部门或项目时 —— 发送请求原文（最多 4000 字符），以及需求人可以派活的部门和项目：名称、路径、简介、项目背景和每个项目主力智能体声明的职责，每项都有长度上限。
 - **需求拆分** —— 发送项目的模块目录（id、产品、模块、范围）和需求原文。
+- **交付计划** —— 发送需求标题和描述，以及计划可以指派的智能体 id 和名称。这一层关闭时，仍按原来的单条任务开工。
 
 API key 与 base URL 都为空时，这一层关闭，不会发出任何上游请求——上面这些功能都不再发送内容。如果你的政策不允许这一层把聊天内容发到部署之外，这就是受支持的配置方式：对话继续使用客户端根据第一条消息生成的标题，后续提问按钮不再出现，派活路由退回到名称匹配、再退回到需求人自己的部门，需求拆分不创建工单。
 
@@ -259,7 +260,7 @@ API key 与 base URL 都为空时，这一层关闭，不会发出任何上游�
 | `MULTICA_CODEX_FIRST_TURN_TIMEOUT` | `0` | 显式覆盖 Codex 首轮无进展上限；`0` 保持默认值。实际首轮等待仍受 `MULTICA_CODEX_SEMANTIC_INACTIVITY_TIMEOUT` 和总执行超时限制——需将 `MULTICA_CODEX_SEMANTIC_INACTIVITY_TIMEOUT` 设为严格大于此值（并留出余量），否则等待会被截断至该值，且会跳过模型目录启动重试。设为相等还不够：语义计时器先启动，两者相等时仍可能丢失该重试 |
 | `MULTICA_CODEX_HANDSHAKE_TIMEOUT` | `30s`；`thread/start`、`thread/resume`：`60s` | Codex app-server 启动握手上限；显式设置后会统一覆盖两类预算 |
 | `MULTICA_CODEX_MEMORY` | 关闭 | 设为 `1`、`true`、`yes` 或 `on` 时，在守护进程管理的 Codex 运行中保留 Codex 原生记忆；默认按运行关闭，见 [Codex 原生记忆与子智能体](/daemon-runtimes#codex-memory) |
-| `MULTICA_CODEX_MULTI_AGENT` | 关闭 | 取值同上，保留 Codex 原生子智能体。父线程结束时运行即判为结束，子智能体未交回的结果会丢失 |
+| `MULTICA_CODEX_MULTI_AGENT` | 开启 | 设为 `0`、`false`、`no` 或 `off` 时，关闭守护进程管理的运行里的 Codex 原生子智能体。默认尊重 Codex 自己的选择，并且等子线程结束后再收尾 |
 | `MULTICA_CODEX_TURN_INTERRUPT_TIMEOUT` | `2s` | 任务取消后等待 Codex app-server 确认 `turn/interrupt` 并发出 `turn/completed` 的宽限期，以便在强制清理进程前保留最终 token 用量。主机异常缓慢时，可根据 daemon 日志记录的中断延迟调整 |
 | `MULTICA_DAEMON_AUTO_UPDATE` | Cloud `true`；自托管 `false` | 是否自动检查并更新 CLI |
 | `MULTICA_DAEMON_AUTO_UPDATE_INTERVAL` | `6h` | 检查更新的间隔 |

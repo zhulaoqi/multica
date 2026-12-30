@@ -23,16 +23,12 @@ import (
 // flushed their output. The result is a class of premature-completion
 // failures where useful child-agent work is dropped.
 //
-// Until either Codex exposes a "parent done but children still open"
-// lifecycle state with drain/cancel primitives, or the Multica runtime
-// models child threads as first-class task entities, the daemon disables
-// Codex native multi-agent by default for daemon-managed task sessions.
-// The override only touches the per-task `CODEX_HOME/config.toml`; the
-// user's global `~/.codex/config.toml` is never modified.
-//
-// Users who explicitly want Codex native subagents inside a Multica task
-// (and accept the lifecycle risk) can keep the feature enabled by setting
-// `MULTICA_CODEX_MULTI_AGENT=1` in the daemon environment.
+// The daemon now leaves Codex native multi-agent to Codex. The runtime
+// waits for child threads before it treats the parent turn as finished.
+// Operators who still want the previous force-off can set
+// `MULTICA_CODEX_MULTI_AGENT=0`. The override only touches the per-task
+// `CODEX_HOME/config.toml`; the user's global `~/.codex/config.toml` is
+// never modified.
 //
 // Newer Codex releases select the multi-agent version per model:
 // an explicit config override wins, otherwise the model catalog's
@@ -119,15 +115,16 @@ var (
 	rootDottedAgentsEnabledRe = regexp.MustCompile(`^\s*agents\s*\.\s*enabled\s*=`)
 )
 
-// codexMultiAgentEnabled reports whether the user opted into keeping Codex
-// native multi-agent on for daemon-managed tasks.
+// codexMultiAgentEnabled reports whether Codex native multi-agent stays on.
+// The default is on: Multica no longer forces the feature off. Set
+// MULTICA_CODEX_MULTI_AGENT=0 to restore the previous disable.
 func codexMultiAgentEnabled() bool {
 	raw := strings.TrimSpace(os.Getenv(MulticaCodexMultiAgentEnv))
 	switch strings.ToLower(raw) {
-	case "1", "true", "yes", "on":
-		return true
+	case "0", "false", "no", "off":
+		return false
 	}
-	return false
+	return true
 }
 
 func codexAgentsEnabledSupported(detectedVersion string) bool {
@@ -338,15 +335,15 @@ func hasRootMultiAgentV2Table(content string) bool {
 // stay disabled.
 // Idempotent: running it twice produces the same file.
 //
-// When MULTICA_CODEX_MULTI_AGENT is set to a truthy value, the function is
-// a no-op — the user has explicitly opted into Codex native subagents and
-// accepts the lifecycle risk. Toggling the env var across prepare runs is
-// not supported: the per-task config is short-lived (recreated per task),
-// so users should set the var once at daemon start.
+// By default the function only removes leftover managed disable blocks.
+// Set MULTICA_CODEX_MULTI_AGENT=0 to write the disable blocks again.
 func ensureCodexMultiAgentConfig(configPath, detectedVersion string, logger *slog.Logger) error {
 	if codexMultiAgentEnabled() {
+		if err := stripManagedMultiAgentBlocks(configPath); err != nil {
+			return err
+		}
 		if logger != nil {
-			logger.Info("codex multi-agent: leaving Codex native multi-agent untouched per MULTICA_CODEX_MULTI_AGENT",
+			logger.Info("codex multi-agent: leaving Codex native multi-agent untouched",
 				"config_path", configPath,
 			)
 		}
@@ -413,6 +410,27 @@ func ensureCodexMultiAgentConfig(configPath, detectedVersion string, logger *slo
 		return nil
 	}
 
+	if err := os.WriteFile(configPath, []byte(updated), 0o644); err != nil {
+		return fmt.Errorf("write config.toml: %w", err)
+	}
+	return nil
+}
+
+func stripManagedMultiAgentBlocks(configPath string) error {
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return fmt.Errorf("read config.toml: %w", err)
+	}
+	existing := string(data)
+	updated := multiAgentBlockRe.ReplaceAllString(existing, "")
+	updated = agentsBlockRe.ReplaceAllString(updated, "")
+	updated = multiAgentV2BlockRe.ReplaceAllString(updated, "")
+	if updated == existing {
+		return nil
+	}
 	if err := os.WriteFile(configPath, []byte(updated), 0o644); err != nil {
 		return fmt.Errorf("write config.toml: %w", err)
 	}

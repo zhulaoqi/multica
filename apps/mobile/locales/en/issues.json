@@ -292,5 +292,12 @@
   "summary.chat": "Chat run",
   "summary.direct": "Run",
   "cancel.title": "Cancel run?",
-  "cancel.cancel_task": "Cancel run"
+  "cancel.cancel_task": "Cancel run",
+  "delivery": {
+    "not_started": "Not started yet",
+    "retry": "Retry",
+    "digest": "Summary",
+    "digest_needs_review": "Summary needs review",
+    "digest_read_original": "This run reads the original text"
+  }
 }

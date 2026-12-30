@@ -172,7 +172,7 @@ ECP actualise les skills et la configuration dérivée à chaque exécution. L�
 
 Dans les exécutions Codex gérées par le daemon, la mémoire native de Codex est désactivée par défaut, pour que les souvenirs de cette machine ou d'une exécution précédente ne passent pas dans un autre espace de travail. Le réglage est écrit uniquement dans le `CODEX_HOME/config.toml` propre à l'exécution (`features.memories`, `memories.generate_memories` et `memories.use_memories` à `false`) ; votre `~/.codex/config.toml` n'est pas modifié. Pour garder la mémoire native, définissez `MULTICA_CODEX_MEMORY=1` dans l'environnement du daemon.
 
-Les sous-agents natifs de Codex sont eux aussi désactivés par défaut : ECP considère l'exécution terminée quand le fil parent se termine, et les résultats des sous-agents encore actifs sont perdus. Si vous acceptez ce risque, définissez `MULTICA_CODEX_MULTI_AGENT=1`.
+Les sous-agents natifs de Codex restent au choix de Codex. L'exécution attend la fin des fils enfants avant de se clôturer. Pour les désactiver, définissez `MULTICA_CODEX_MULTI_AGENT=0`.
 
 ## Partage des runtimes [#runtimes-privés-et-publics]
 

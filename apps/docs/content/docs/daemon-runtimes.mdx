@@ -172,7 +172,7 @@ ECP refreshes the home's skills and derived configuration for each run. Provider
 
 Daemon-managed Codex runs have Codex native memory turned off by default, so memories from this machine or an earlier run do not carry into another workspace. The setting is written only to that run's own `CODEX_HOME/config.toml` (`features.memories`, `memories.generate_memories`, and `memories.use_memories` all `false`); your `~/.codex/config.toml` is not changed. To keep native memory, set `MULTICA_CODEX_MEMORY=1` in the daemon's environment.
 
-Codex native subagents are off by default as well: ECP treats the run as finished when the parent thread finishes, and results from subagents still working are lost. If you accept that risk, set `MULTICA_CODEX_MULTI_AGENT=1`.
+Codex native subagents stay under Codex's own choice. The run waits until child threads finish before it closes. Set `MULTICA_CODEX_MULTI_AGENT=0` to force them off.
 
 ## Runtime sharing [#private-and-public-runtimes]
 

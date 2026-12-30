@@ -505,7 +505,7 @@ func TestCodexMemoryEnabledFalsy(t *testing.T) {
 }
 
 func TestEnsureCodexMemoryConfigCoexistsWithSandboxAndMultiAgent(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.toml")

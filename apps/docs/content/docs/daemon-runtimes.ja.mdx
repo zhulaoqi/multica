@@ -172,7 +172,7 @@ ECP は実行ごとにホーム内のスキルと派生設定を更新します�
 
 デーモンが管理する Codex の実行では、Codex のネイティブメモリが既定でオフになります。このマシンや以前の実行のメモリが別のワークスペースに持ち込まれないようにするためです。設定はその実行専用の `CODEX_HOME/config.toml` にだけ書かれ（`features.memories`、`memories.generate_memories`、`memories.use_memories` をすべて `false`）、`~/.codex/config.toml` は変更されません。ネイティブメモリを残したい場合は、デーモンの環境で `MULTICA_CODEX_MEMORY=1` を設定します。
 
-Codex のネイティブサブエージェントも既定でオフです。ECP は親スレッドが終わった時点で実行を終了とみなすため、まだ動いているサブエージェントの結果は失われます。このリスクを受け入れる場合は `MULTICA_CODEX_MULTI_AGENT=1` を設定します。
+Codex のネイティブサブエージェントは、Codex 自身の判断に任せます。実行は子スレッドが終わってから閉じます。強制的にオフにする場合は `MULTICA_CODEX_MULTI_AGENT=0` を設定します。
 
 ## ランタイムの共有 [#プライベートと公開]
 

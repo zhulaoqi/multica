@@ -16,6 +16,8 @@ const apiState = vi.hoisted(() => ({
   listSquads: vi.fn().mockResolvedValue([]),
   listIssueStatuses: vi.fn().mockResolvedValue([]),
   getDispatchTrail: vi.fn(),
+  getIssueDelivery: vi.fn().mockResolvedValue({ status: "", failure_reason: "", digest_status: "", digest: [] }),
+  retryDispatchDelivery: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("@multica/core/api", async (importOriginal) => {

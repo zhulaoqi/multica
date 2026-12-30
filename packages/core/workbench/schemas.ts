@@ -179,6 +179,8 @@ export const DispatchTrailSchema = z
     progress: DispatchProgressSchema.default({ done: 0, total: 0 }),
     result: DispatchTrailResultSchema.nullable().optional(),
     deliverables: z.array(DispatchDeliverableSchema).default([]),
+    delivery_status: z.string().default(""),
+    delivery_failure: z.string().default(""),
   })
   .loose();
 

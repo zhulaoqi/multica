@@ -513,6 +513,12 @@ cleared_pr_exclusions AS (
 ),
 cleared_unread AS (
     DELETE FROM issue_unread WHERE issue_id IN (SELECT target.id FROM target)
+),
+cleared_delivery AS (
+    DELETE FROM issue_delivery WHERE issue_id IN (SELECT target.id FROM target)
+),
+cleared_digest AS (
+    DELETE FROM issue_digest WHERE issue_id IN (SELECT target.id FROM target)
 )
 DELETE FROM issue WHERE issue.id IN (SELECT target.id FROM target);
 

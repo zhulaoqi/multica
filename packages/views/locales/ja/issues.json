@@ -1795,5 +1795,12 @@
       "empty_title": "保存したビューはまだありません",
       "empty_description": "タスク一覧でフィルターと表示方法を調整し、ビューとして保存します。"
     }
+  },
+  "delivery": {
+    "not_started": "まだ始まっていません",
+    "retry": "再試行",
+    "digest": "要約",
+    "digest_needs_review": "要約の確認が必要",
+    "digest_read_original": "この実行は原文を読みます"
   }
 }

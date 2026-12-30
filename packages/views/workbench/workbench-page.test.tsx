@@ -39,6 +39,8 @@ const apiState = vi.hoisted(() => ({
   listPlugins: vi.fn().mockResolvedValue({ plugins: [] }),
   listRequestableProjects: vi.fn().mockResolvedValue([]),
   getDispatchTrail: vi.fn(),
+  getIssueDelivery: vi.fn().mockResolvedValue({ status: "", failure_reason: "", digest_status: "", digest: [] }),
+  retryDispatchDelivery: vi.fn().mockResolvedValue(undefined),
   commentDispatch: vi.fn(),
   setDispatchStatus: vi.fn(),
   deleteDispatch: vi.fn(),
@@ -136,6 +138,8 @@ function trailResponse() {
     progress: { done: 0, total: 0 },
     result: null,
     deliverables: [],
+    delivery_status: "",
+    delivery_failure: "",
   };
 }
 

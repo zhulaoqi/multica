@@ -170,6 +170,8 @@
     "delivered": "已交付",
     "accepted": "已验收",
     "acceptance": "验收",
-    "acceptance_waiting": "等待你验收"
+    "acceptance_waiting": "等待你验收",
+    "not_started": "还没开始",
+    "retry": "重试"
   }
 }

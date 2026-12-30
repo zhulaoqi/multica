@@ -2235,6 +2235,9 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				r.Post("/batch-delete", h.BatchDeleteIssues)
 				r.Route("/{id}", func(r chi.Router) {
 					r.Get("/", h.GetIssue)
+					r.Get("/delivery", h.GetIssueDelivery)
+					r.Post("/delivery/retry", h.RetryIssueDelivery)
+					r.Post("/delivery/plan", h.PlanIssueDelivery)
 					r.Put("/", h.UpdateIssue)
 					r.Post("/move", h.MoveIssue)
 					r.Delete("/", h.DeleteIssue)
@@ -2692,6 +2695,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				r.Get("/dispatch-queue", h.ListDepartmentDispatches)
 				r.Delete("/dispatches/{issueId}", h.DeleteDispatch)
 				r.Get("/dispatches/{issueId}/trail", h.GetDispatchTrail)
+				r.Post("/dispatches/{issueId}/delivery/retry", h.RetryDispatchDelivery)
 				r.Post("/dispatches/{issueId}/messages", h.CommentDispatch)
 				r.Post("/dispatches/{issueId}/status", h.SetDispatchStatus)
 				r.Post("/dispatches/{issueId}/reassign", h.ReassignDispatch)

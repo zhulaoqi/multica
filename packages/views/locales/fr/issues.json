@@ -1864,5 +1864,12 @@
       "empty_title": "Aucune vue enregistrée pour l'instant",
       "empty_description": "Réglez les filtres et l'affichage d'une liste de tâches, puis enregistrez-les comme vue."
     }
+  },
+  "delivery": {
+    "not_started": "Pas encore commencé",
+    "retry": "Réessayer",
+    "digest": "Résumé",
+    "digest_needs_review": "Résumé à vérifier",
+    "digest_read_original": "Cette exécution lit le texte original"
   }
 }

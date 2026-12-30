@@ -170,6 +170,8 @@
     "delivered": "전달됨",
     "accepted": "승인됨",
     "acceptance": "승인",
-    "acceptance_waiting": "검토를 기다리는 중"
+    "acceptance_waiting": "검토를 기다리는 중",
+    "not_started": "아직 시작되지 않음",
+    "retry": "다시 시도"
   }
 }

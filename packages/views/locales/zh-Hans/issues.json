@@ -1795,5 +1795,12 @@
       "empty_title": "还没有保存的视图",
       "empty_description": "在任务列表里调好筛选和显示方式，然后另存为视图。"
     }
+  },
+  "delivery": {
+    "not_started": "还没开始",
+    "retry": "重试",
+    "digest": "纪要",
+    "digest_needs_review": "纪要待核对",
+    "digest_read_original": "本轮按原文执行"
   }
 }

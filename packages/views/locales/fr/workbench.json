@@ -171,6 +171,8 @@
     "delivered": "Livré",
     "accepted": "Accepté",
     "acceptance": "Validation",
-    "acceptance_waiting": "En attente de votre validation"
+    "acceptance_waiting": "En attente de votre validation",
+    "not_started": "Pas encore commencé",
+    "retry": "Réessayer"
   }
 }

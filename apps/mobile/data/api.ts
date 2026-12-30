@@ -69,6 +69,8 @@ import {
   EMPTY_LIST_ISSUES_RESPONSE,
   EMPTY_TIMELINE_ENTRIES,
   IssueSchema,
+  IssueDeliverySchema,
+  EMPTY_ISSUE_DELIVERY,
   ListIssuesResponseSchema,
   ListIssueStatusesResponseSchema,
   TimelineEntriesSchema,
@@ -674,6 +676,25 @@ class ApiClient {
     return parseWithFallback(raw, SearchIssuesResponseSchema, EMPTY_SEARCH_ISSUES_RESPONSE, {
       endpoint: "GET /api/issues/search",
     });
+  }
+
+  async getIssueDelivery(id: string, opts?: { signal?: AbortSignal }) {
+    return this.fetchValidated(
+      `/api/issues/${id}/delivery`,
+      IssueDeliverySchema,
+      EMPTY_ISSUE_DELIVERY,
+      { ...opts, endpoint: "getIssueDelivery" },
+    );
+  }
+
+  async retryIssueDelivery(id: string) {
+    return this.fetchValidatedWith(
+      `/api/issues/${id}/delivery/retry`,
+      IssueDeliverySchema,
+      EMPTY_ISSUE_DELIVERY,
+      { method: "POST" },
+      { endpoint: "retryIssueDelivery" },
+    );
   }
 
   async getIssue(

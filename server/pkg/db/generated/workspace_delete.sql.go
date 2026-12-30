@@ -416,6 +416,12 @@ deleted_issue_vcs_links AS (
     WHERE issue_id IN (SELECT id FROM ws_issues)
        OR pull_request_id IN (SELECT id FROM ws_vcs_prs)
 ),
+deleted_issue_delivery AS (
+    DELETE FROM issue_delivery WHERE workspace_id = $1
+),
+deleted_issue_digest AS (
+    DELETE FROM issue_digest WHERE workspace_id = $1
+),
 deleted_issue_pr_automation AS (
     DELETE FROM issue_pr_automation WHERE workspace_id = $1
 ),

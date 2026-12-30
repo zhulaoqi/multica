@@ -137,8 +137,11 @@ func (h *Handler) CreateIntakeRequest(w http.ResponseWriter, r *http.Request) {
 		backupOnline = h.intakeAgentOnline(r.Context(), chosen.BackupAgentID, now)
 	}
 	plan := service.DispatchIntake(uuidToString(chosen.AgentID), backupID, primaryOnline, backupOnline, future)
-	description := chosen.Product + " / " + chosen.Module + "\n" + chosen.Scope + "\n" +
-		service.IntakeTaskDescription(split.Tasks, h.intakeWorkflowHandsOff(r.Context(), wsUUID, chosen.ProjectID))
+	description := chosen.Product + " / " + chosen.Module + "\n" + chosen.Scope + "\n" + text
+	if h.Delivery == nil {
+		description = chosen.Product + " / " + chosen.Module + "\n" + chosen.Scope + "\n" +
+			service.IntakeTaskDescription(split.Tasks, h.intakeWorkflowHandsOff(r.Context(), wsUUID, chosen.ProjectID))
+	}
 	description += h.intakeTestEnvironmentLine(r.Context(), wsUUID, chosen.ProjectID)
 	if plan.SwitchedToBackup {
 		description += "\n主责不在线，所以交给备责。"
@@ -159,7 +162,7 @@ func (h *Handler) CreateIntakeRequest(w http.ResponseWriter, r *http.Request) {
 		CreatorType:  "member",
 		CreatorID:    userUUID,
 		ProjectID:    chosen.ProjectID,
-	}, service.IssueCreateOpts{ActorID: userID, AnalyticsAgentID: plan.AssigneeID})
+	}, service.IssueCreateOpts{ActorID: userID, AnalyticsAgentID: plan.AssigneeID, SkipAssignedTaskEnqueue: h.Delivery != nil})
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "could not create request")
 		return
@@ -185,6 +188,22 @@ func (h *Handler) CreateIntakeRequest(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "could not store request")
 		return
 	}
+	if h.Delivery != nil && plan.Enqueue && !future {
+		candidates, candErr := h.Delivery.AgentCandidate(r.Context(), assignee)
+		if candErr == nil {
+			if err := h.Delivery.Apply(r.Context(), service.DeliveryApplyInput{
+				Issue: created.Issue, ActorID: userUUID, Candidates: candidates,
+				StartUnsplit: func(ctx context.Context, issue db.Issue) error {
+					_, err := h.TaskService.EnqueueTaskForIssue(ctx, issue)
+					return err
+				},
+			}); err != nil {
+				_ = h.Queries.SetIntakeProgress(r.Context(), setIntakeProgress(stored.ID, "还没开始", "计划没有完成"))
+			}
+		}
+	} else if h.Delivery == nil && plan.Enqueue && !created.AssignedTaskID.Valid {
+		// Create already tried to enqueue when delivery planning is off.
+	}
 	if future {
 		_, _ = h.Queries.CreateIssueWakeup(r.Context(), db.CreateIssueWakeupParams{
 			ID: parseUUID(uuid.NewString()), WorkspaceID: wsUUID, IssueID: created.Issue.ID,
@@ -203,9 +222,14 @@ func (h *Handler) CreateIntakeRequest(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	resp := intakeSubmitResponse{IssueID: uuidToString(created.Issue.ID)}
-	if plan.Enqueue && !created.AssignedTaskID.Valid {
+	if h.Delivery == nil && plan.Enqueue && !created.AssignedTaskID.Valid {
 		resp.EnqueueError = "enqueue_failed"
 		_ = h.Queries.SetIntakeProgress(r.Context(), setIntakeProgress(stored.ID, "还没排上", "入队没有成功"))
+	}
+	if h.Delivery != nil {
+		if row, err := h.Queries.GetIssueDelivery(r.Context(), created.Issue.ID); err == nil && row.Status == "failed" {
+			resp.EnqueueError = "plan_failed"
+		}
 	}
 	writeJSON(w, http.StatusCreated, resp)
 }

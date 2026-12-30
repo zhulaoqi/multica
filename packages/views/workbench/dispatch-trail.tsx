@@ -16,6 +16,10 @@ import { statusCategoryOfKey } from "@multica/core/issues";
 import { childIssuesOptions, issueTasksOptions } from "@multica/core/issues/queries";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { dispatchTrailOptions } from "@multica/core/workbench";
+import { issueDeliveryOptions } from "@multica/core/issues/queries";
+import { api } from "@multica/core/api";
+import { Button } from "@multica/ui/components/ui/button";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AgentTask } from "@multica/core/types";
 import type { DispatchListItem } from "@multica/core/workbench";
 import { useT, useTimeAgo } from "../i18n";
@@ -61,6 +65,20 @@ export function DispatchTrail({
     ...childIssuesOptions(wsId, item.issue.id),
     enabled: !crossWorkspace,
   });
+  const { data: delivery } = useQuery({
+    ...issueDeliveryOptions(wsId, item.issue.id),
+    enabled: !crossWorkspace,
+  });
+  const qc = useQueryClient();
+  const retryDelivery = useMutation({
+    mutationFn: () => api.retryDispatchDelivery(item.issue.id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: issueDeliveryOptions(wsId, item.issue.id).queryKey });
+      void qc.invalidateQueries({ queryKey: dispatchTrailOptions(wsId, item.issue.id).queryKey });
+    },
+  });
+  const planFailed =
+    (crossWorkspace ? trailQuery.data?.delivery_status : delivery?.status) === "failed";
 
   // One task-runs request per decomposed issue. Bounded so a wide plan cannot
   // turn the trail into an unbounded fan-out. A cross-workspace dispatch reads
@@ -168,9 +186,11 @@ export function DispatchTrail({
           title={
             failed || cancelled
               ? t(($) => $.trail.stopped)
-              : rows.length > 0
-                ? t(($) => $.trail.decomposed, { count: rows.length })
-                : t(($) => $.trail.decomposing)
+              : planFailed
+                ? t(($) => $.trail.not_started)
+                : rows.length > 0
+                  ? t(($) => $.trail.decomposed, { count: rows.length })
+                  : t(($) => $.trail.decomposing)
           }
           meta={
             total > 0
@@ -184,6 +204,10 @@ export function DispatchTrail({
                 <TrailRow key={row.id} row={row} timeAgo={timeAgo} />
               ))}
             </ul>
+          ) : planFailed ? (
+            <Button size="sm" variant="outline" onClick={() => retryDelivery.mutate()} disabled={retryDelivery.isPending}>
+              {t(($) => $.trail.retry)}
+            </Button>
           ) : loading ? (
             <Spinner className="size-3.5 text-muted-foreground" />
           ) : null}

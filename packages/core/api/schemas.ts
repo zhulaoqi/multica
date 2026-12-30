@@ -1548,6 +1548,27 @@ export const IssueSchema = z.object({
   source_context: IssueSourceContextSchema.optional().catch(undefined),
 }).loose();
 
+export const IssueDigestEntrySchema = z.object({
+  kind: z.string().default(""),
+  text: z.string().default(""),
+  source_ids: z.array(z.string()).default([]),
+}).loose();
+
+export const IssueDeliverySchema = z.object({
+  status: z.string().default(""),
+  failure_reason: z.string().default(""),
+  digest_status: z.string().default(""),
+  digest: z.array(IssueDigestEntrySchema).default([]),
+}).loose();
+
+export type IssueDelivery = z.infer<typeof IssueDeliverySchema>;
+export const EMPTY_ISSUE_DELIVERY: IssueDelivery = {
+  status: "",
+  failure_reason: "",
+  digest_status: "",
+  digest: [],
+};
+
 export const ListIssuesResponseSchema = z.object({
   issues: z.array(IssueSchema).default([]),
   total: z.number().default(0),

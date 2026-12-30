@@ -1719,6 +1719,12 @@ func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 		parentComment = &parent
 	}
 
+	if h.Delivery != nil && parentComment == nil {
+		if routed, routeErr := h.Delivery.RouteParentFollowUp(r.Context(), issue, req.Content); routeErr == nil {
+			issue = routed
+		}
+	}
+
 	attachmentIDs, ok := parseUUIDSliceOrBadRequest(w, req.AttachmentIDs, "attachment_ids")
 	if !ok {
 		return

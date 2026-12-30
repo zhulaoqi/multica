@@ -520,6 +520,14 @@ export function issueDetailOptions(wsId: string, id: string) {
   });
 }
 
+export function issueDeliveryOptions(wsId: string, id: string) {
+  return queryOptions({
+    queryKey: [...issueKeys.detail(wsId, id), "delivery"] as const,
+    queryFn: () => api.getIssueDelivery(id),
+    enabled: !!id,
+  });
+}
+
 /**
  * Resolve a bare issue identifier ("MUL-123") to its issue, or `null`.
  *

@@ -1795,5 +1795,12 @@
       "empty_title": "還沒有儲存的檢視",
       "empty_description": "在任務列表裡調好篩選和顯示方式，然後另存為檢視。"
     }
+  },
+  "delivery": {
+    "not_started": "還沒開始",
+    "retry": "重試",
+    "digest": "紀要",
+    "digest_needs_review": "紀要待核對",
+    "digest_read_original": "本輪按原文執行"
   }
 }

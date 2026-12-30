@@ -368,6 +368,11 @@ func (s *OrgDispatchService) postChatDispatchComment(
 	attachmentIDs []pgtype.UUID,
 	uploadWorkspaceID pgtype.UUID,
 ) (ChatDispatchReply, error) {
+	if s.Delivery != nil {
+		if routed, routeErr := s.Delivery.RouteParentFollowUp(ctx, issue, content); routeErr == nil {
+			issue = routed
+		}
+	}
 	params := db.CreateCommentParams{
 		ID:          dbid.NewV7(),
 		IssueID:     issue.ID,

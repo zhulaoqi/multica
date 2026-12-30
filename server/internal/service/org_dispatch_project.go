@@ -73,11 +73,29 @@ func (s *OrgDispatchService) dispatchToProject(
 	if err := s.recordOrigin(ctx, created.Issue, unit.ID, pgtype.UUID{}, false, p); err != nil {
 		return OrgDispatchResult{}, err
 	}
-	if s.Tasks != nil {
-		routingNote := s.projectDispatchRoutingNote(ctx, project.ID, executor)
-		if _, err := s.Tasks.EnqueueTaskForDispatchExecutor(ctx, created.Issue, executor, p.ActorID, routingNote); err != nil {
-			return OrgDispatchResult{}, fmt.Errorf("wake the project executor: %w", err)
+	startExecutor := func(ctx context.Context, issue db.Issue) error {
+		if s.Tasks == nil {
+			return nil
 		}
+		routingNote := s.projectDispatchRoutingNote(ctx, project.ID, executor)
+		if _, err := s.Tasks.EnqueueTaskForDispatchExecutor(ctx, issue, executor, p.ActorID, routingNote); err != nil {
+			return fmt.Errorf("wake the project executor: %w", err)
+		}
+		return nil
+	}
+	if s.Delivery != nil {
+		candidates, err := s.Delivery.AgentCandidate(ctx, executor)
+		if err != nil {
+			return OrgDispatchResult{}, err
+		}
+		if err := s.Delivery.Apply(ctx, DeliveryApplyInput{
+			Issue: created.Issue, ActorID: p.ActorID, Candidates: candidates,
+			StartUnsplit: startExecutor,
+		}); err != nil {
+			slog.Warn("project dispatch: delivery plan failed", "issue_id", util.UUIDToString(created.Issue.ID), "error", err)
+		}
+	} else if err := startExecutor(ctx, created.Issue); err != nil {
+		return OrgDispatchResult{}, err
 	}
 	return OrgDispatchResult{Issue: created.Issue, Unit: unit, Project: &project}, nil
 }

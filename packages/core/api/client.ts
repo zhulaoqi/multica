@@ -347,6 +347,9 @@ import {
   ListIssuesResponseSchema,
   CreateIssueResponseSchema,
   IssueSchema,
+  IssueDeliverySchema,
+  EMPTY_ISSUE_DELIVERY,
+  type IssueDelivery,
   AgentTaskSchema,
   SourceContextPreviewSchema,
   CommentSubIssueTaskResponseSchema,
@@ -1517,6 +1520,24 @@ export class ApiClient {
 
   async disableIssueWakeup(issueId: string, wakeupId: string): Promise<void> {
     await this.fetch(`/api/issues/${encodeURIComponent(issueId)}/wakeups/${encodeURIComponent(wakeupId)}/disable`, { method: "POST" });
+  }
+
+  async getIssueDelivery(id: string): Promise<IssueDelivery> {
+    const raw = await this.fetch<unknown>(`/api/issues/${encodeURIComponent(id)}/delivery`);
+    return parseWithFallback<IssueDelivery>(raw, IssueDeliverySchema, EMPTY_ISSUE_DELIVERY, {
+      endpoint: "GET /api/issues/:id/delivery",
+    });
+  }
+
+  async retryIssueDelivery(id: string): Promise<IssueDelivery> {
+    const raw = await this.fetch<unknown>(`/api/issues/${encodeURIComponent(id)}/delivery/retry`, { method: "POST" });
+    return parseWithFallback<IssueDelivery>(raw, IssueDeliverySchema, EMPTY_ISSUE_DELIVERY, {
+      endpoint: "POST /api/issues/:id/delivery/retry",
+    });
+  }
+
+  async retryDispatchDelivery(issueId: string): Promise<void> {
+    await this.fetch(`/api/org/dispatches/${encodeURIComponent(issueId)}/delivery/retry`, { method: "POST" });
   }
 
   async getIssue(id: string, options?: { signal?: AbortSignal }): Promise<Issue> {

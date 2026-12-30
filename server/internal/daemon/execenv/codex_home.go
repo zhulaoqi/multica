@@ -299,10 +299,8 @@ func prepareCodexHomeWithOpts(codexHome string, opts CodexHomeOptions, logger *s
 		return fmt.Errorf("ensure codex sandbox config: %w", err)
 	}
 
-	// Disable Codex native multi-agent inside daemon-managed task sessions
-	// so the parent thread's `turn/completed` is not interpreted as task
-	// completion while spawned subagents are still running. See
-	// codex_multi_agent.go for the full rationale and escape hatch.
+	// Leave Codex native multi-agent to Codex unless the operator forces it
+	// off. The run still waits for child threads before it reports completion.
 	if err := ensureCodexMultiAgentConfig(filepath.Join(codexHome, "config.toml"), opts.CodexVersion, logger); err != nil {
 		logger.Warn("execenv: codex-home ensure multi-agent config failed", "error", err)
 	}

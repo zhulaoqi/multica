@@ -2417,6 +2417,10 @@ type codexClient struct {
 	threadSetupStarted     time.Time
 	threadIDMu             sync.RWMutex
 	threadID               string
+	childMu                sync.Mutex
+	childThreads           map[string]struct{}
+	parentTurnWaiting      bool
+	parentTurnAborted      bool
 	turnIDMu               sync.RWMutex
 	lastTurnID             string
 	turnID                 string
@@ -3030,6 +3034,7 @@ func (c *codexClient) handleNotification(raw map[string]json.RawMessage) {
 	// it first can replace the main turn ID and make subsequent main-thread
 	// items/completion look stale.
 	if c.isNotificationFromOtherThread(params) {
+		c.noteChildThread(method, params)
 		return
 	}
 	if c.acceptNotification != nil && !c.acceptNotification(method, params) {
@@ -3509,6 +3514,7 @@ func (c *codexClient) handleRawNotification(method string, params map[string]any
 	// callers. If a future codex revision introduces notifications without
 	// threadId, they fall through — re-audit this guard when bumping codex.
 	if c.isNotificationFromOtherThread(params) {
+		c.noteChildThread(method, params)
 		return
 	}
 
@@ -3557,9 +3563,7 @@ func (c *codexClient) handleRawNotification(method string, params map[string]any
 		// notification before publishing the terminal boundary.
 		c.flushAgentMessageDeltas()
 
-		if c.onTurnDone != nil {
-			c.onTurnDone(aborted)
-		}
+		c.finishTurnWhenChildrenDone(aborted)
 
 	case "error":
 		// Top-level protocol error. Retrying notifications (willRetry=true) are
@@ -3602,6 +3606,41 @@ func (c *codexClient) handleRawNotification(method string, params map[string]any
 		if strings.HasPrefix(method, "item/") {
 			c.handleItemNotification(method, params)
 		}
+	}
+}
+
+func (c *codexClient) noteChildThread(method string, params map[string]any) {
+	threadID, _ := params["threadId"].(string)
+	if threadID == "" {
+		return
+	}
+	c.childMu.Lock()
+	defer c.childMu.Unlock()
+	if c.childThreads == nil {
+		c.childThreads = map[string]struct{}{}
+	}
+	switch method {
+	case "turn/started":
+		c.childThreads[threadID] = struct{}{}
+	case "turn/completed":
+		delete(c.childThreads, threadID)
+		if c.parentTurnWaiting && len(c.childThreads) == 0 && c.onTurnDone != nil {
+			c.parentTurnWaiting = false
+			c.onTurnDone(c.parentTurnAborted)
+		}
+	}
+}
+
+func (c *codexClient) finishTurnWhenChildrenDone(aborted bool) {
+	c.childMu.Lock()
+	defer c.childMu.Unlock()
+	if len(c.childThreads) > 0 {
+		c.parentTurnWaiting = true
+		c.parentTurnAborted = aborted
+		return
+	}
+	if c.onTurnDone != nil {
+		c.onTurnDone(aborted)
 	}
 }
 

@@ -170,6 +170,8 @@
     "delivered": "已交付",
     "accepted": "已驗收",
     "acceptance": "驗收",
-    "acceptance_waiting": "等待你驗收"
+    "acceptance_waiting": "等待你驗收",
+    "not_started": "還沒開始",
+    "retry": "重試"
   }
 }

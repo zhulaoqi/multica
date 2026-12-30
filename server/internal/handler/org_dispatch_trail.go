@@ -40,6 +40,8 @@ type dispatchTrailResponse struct {
 	Progress     dispatchProgress      `json:"progress"`
 	Result       *dispatchTrailResult  `json:"result,omitempty"`
 	Deliverables []dispatchDeliverable `json:"deliverables"`
+	DeliveryStatus  string             `json:"delivery_status,omitempty"`
+	DeliveryFailure string             `json:"delivery_failure,omitempty"`
 }
 
 type dispatchTrailChild struct {
@@ -194,6 +196,12 @@ func (h *Handler) GetDispatchTrail(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		slog.Warn("dispatch trail: load deliverables failed", append(logger.RequestAttrs(r), "error", err)...)
 	}
+	if h.Delivery != nil {
+		if view, viewErr := h.Delivery.View(ctx, issue); viewErr == nil {
+			resp.DeliveryStatus = view.Status
+			resp.DeliveryFailure = view.FailureReason
+		}
+	}
 	if deliverables == nil {
 		deliverables = []dispatchDeliverable{}
 	}
@@ -205,6 +213,45 @@ func (h *Handler) GetDispatchTrail(w http.ResponseWriter, r *http.Request) {
 // dispatchOriginForRequester loads the origin and enforces that the caller is
 // the person who asked for the work. Missing and foreign dispatches answer the
 // same 404 so the endpoint cannot be used to probe issue ids.
+func (h *Handler) RetryDispatchDelivery(w http.ResponseWriter, r *http.Request) {
+	workspaceID := h.resolveWorkspaceID(r)
+	member, ok := h.workspaceMember(w, r, workspaceID)
+	if !ok {
+		return
+	}
+	wsUUID, ok := parseUUIDOrBadRequest(w, workspaceID, "workspace_id")
+	if !ok {
+		return
+	}
+	issueUUID, ok := parseUUIDOrBadRequest(w, chi.URLParam(r, "issueId"), "issue_id")
+	if !ok {
+		return
+	}
+	origin, ok := h.dispatchOriginForRequester(w, r, wsUUID, member.UserID, issueUUID)
+	if !ok {
+		return
+	}
+	issue, err := h.Queries.GetIssue(r.Context(), origin.IssueID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not load dispatch")
+		return
+	}
+	if h.Delivery == nil {
+		writeError(w, http.StatusConflict, "delivery planning is unavailable")
+		return
+	}
+	input, err := h.deliveryRetryInput(r, issue, member.UserID)
+	if err != nil {
+		writeError(w, http.StatusConflict, err.Error())
+		return
+	}
+	if err := h.Delivery.Retry(r.Context(), input); err != nil {
+		writeError(w, http.StatusConflict, "还没开始")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "applied"})
+}
+
 func (h *Handler) dispatchOriginForRequester(w http.ResponseWriter, r *http.Request, wsUUID, userID, issueID pgtype.UUID) (db.DispatchOrigin, bool) {
 	origin, err := h.Queries.GetDispatchOrigin(r.Context(), issueID)
 	if errors.Is(err, pgx.ErrNoRows) {

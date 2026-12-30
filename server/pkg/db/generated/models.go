@@ -1000,6 +1000,16 @@ type IssueChildEvent struct {
 	ProcessedAt  pgtype.Timestamptz `json:"processed_at"`
 }
 
+type IssueDelivery struct {
+	IssueID       pgtype.UUID        `json:"issue_id"`
+	WorkspaceID   pgtype.UUID        `json:"workspace_id"`
+	Status        string             `json:"status"`
+	Plan          []byte             `json:"plan"`
+	FailureReason string             `json:"failure_reason"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+}
+
 type IssueDependency struct {
 	ID               pgtype.UUID        `json:"id"`
 	IssueID          pgtype.UUID        `json:"issue_id"`
@@ -1007,6 +1017,14 @@ type IssueDependency struct {
 	Type             string             `json:"type"`
 	WorkspaceID      pgtype.UUID        `json:"workspace_id"`
 	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+}
+
+type IssueDigest struct {
+	IssueID     pgtype.UUID        `json:"issue_id"`
+	WorkspaceID pgtype.UUID        `json:"workspace_id"`
+	Status      string             `json:"status"`
+	Body        []byte             `json:"body"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 }
 
 type IssueLabel struct {

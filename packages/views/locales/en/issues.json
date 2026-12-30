@@ -1864,5 +1864,12 @@
       "empty_title": "No saved views yet",
       "empty_description": "Set up filters and display options in an issue list, then save them as a view."
     }
+  },
+  "delivery": {
+    "not_started": "Not started yet",
+    "retry": "Retry",
+    "digest": "Summary",
+    "digest_needs_review": "Summary needs review",
+    "digest_read_original": "This run reads the original text"
   }
 }

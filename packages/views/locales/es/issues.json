@@ -1864,5 +1864,12 @@
       "empty_title": "Aún no hay vistas guardadas",
       "empty_description": "Configura los filtros y las opciones de visualización de una lista de tareas y guárdalos como vista."
     }
+  },
+  "delivery": {
+    "not_started": "Aún no ha empezado",
+    "retry": "Reintentar",
+    "digest": "Resumen",
+    "digest_needs_review": "El resumen necesita revisión",
+    "digest_read_original": "Esta ejecución lee el texto original"
   }
 }

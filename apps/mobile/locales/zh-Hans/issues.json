@@ -291,5 +291,12 @@
   "picker.create_label": "创建 \"{{name}}\"",
   "comments.composer_pill": "添加评论，输入 @ 提及...",
   "resources.branch_hint": "运行会从这个分支开始，并针对它创建 Pull Request。留空则使用仓库默认分支。",
-  "resources.commit": "这是提交 ID，不是分支。运行会回传到起始分支。如需一次性修订，请给 multica repo checkout 传入 --ref。"
+  "resources.commit": "这是提交 ID，不是分支。运行会回传到起始分支。如需一次性修订，请给 multica repo checkout 传入 --ref。",
+  "delivery": {
+    "not_started": "还没开始",
+    "retry": "重试",
+    "digest": "纪要",
+    "digest_needs_review": "纪要待核对",
+    "digest_read_original": "本轮按原文执行"
+  }
 }

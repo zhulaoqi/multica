@@ -187,7 +187,7 @@ something_else = "keep"
 }
 
 func TestEnsureCodexMultiAgentConfigEmptyFile(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.toml")
@@ -214,7 +214,7 @@ func TestEnsureCodexMultiAgentConfigEmptyFile(t *testing.T) {
 }
 
 func TestEnsureCodexMultiAgentConfigDottedKey(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.toml")
@@ -248,7 +248,7 @@ model = "o3"
 }
 
 func TestEnsureCodexMultiAgentConfigDottedKeyWithWhitespace(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.toml")
@@ -272,7 +272,7 @@ features . multi_agent = true
 }
 
 func TestEnsureCodexMultiAgentConfigFeaturesTable(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.toml")
@@ -315,7 +315,7 @@ model = "o3"
 }
 
 func TestEnsureCodexMultiAgentConfigFeaturesTableHeaderVariants(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	cases := map[string]string{
 		"inline_comment": `[features] # user feature flags
@@ -330,8 +330,7 @@ experimental_thinking = true
 
 	for name, original := range cases {
 		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			dir := t.TempDir()
+					dir := t.TempDir()
 			configPath := filepath.Join(dir, "config.toml")
 			if err := os.WriteFile(configPath, []byte(original), 0o644); err != nil {
 				t.Fatalf("write fixture: %v", err)
@@ -361,7 +360,7 @@ experimental_thinking = true
 }
 
 func TestEnsureCodexMultiAgentConfigFeaturesTableEmpty(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.toml")
@@ -380,7 +379,7 @@ func TestEnsureCodexMultiAgentConfigFeaturesTableEmpty(t *testing.T) {
 }
 
 func TestEnsureCodexMultiAgentConfigFeaturesSubtableOnly(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	// User has [features.experimental] but no bare [features] header. The
 	// dotted-key form at root is fine — both implicitly define `features`,
@@ -414,7 +413,7 @@ thinking = true
 }
 
 func TestEnsureCodexMultiAgentConfigIdempotent(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	cases := map[string]string{
 		"root_form": `model = "o3"
@@ -448,8 +447,7 @@ max_threads = 4
 	}
 	for name, original := range cases {
 		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			dir := t.TempDir()
+					dir := t.TempDir()
 			configPath := filepath.Join(dir, "config.toml")
 			if err := os.WriteFile(configPath, []byte(original), 0o644); err != nil {
 				t.Fatalf("write fixture: %v", err)
@@ -506,29 +504,29 @@ agents.enabled = true
 }
 
 func TestCodexMultiAgentEnabledTruthy(t *testing.T) {
-	for _, v := range []string{"1", "true", "TRUE", "yes", "On"} {
+	for _, v := range []string{"", "1", "true", "TRUE", "yes", "On", "anything else"} {
 		t.Run(v, func(t *testing.T) {
 			t.Setenv(MulticaCodexMultiAgentEnv, v)
 			if !codexMultiAgentEnabled() {
-				t.Errorf("expected %q to be truthy", v)
+				t.Errorf("expected %q to keep multi-agent on", v)
 			}
 		})
 	}
 }
 
 func TestCodexMultiAgentEnabledFalsy(t *testing.T) {
-	for _, v := range []string{"", "0", "false", "no", "off", "anything else"} {
+	for _, v := range []string{"0", "false", "no", "off"} {
 		t.Run(v, func(t *testing.T) {
 			t.Setenv(MulticaCodexMultiAgentEnv, v)
 			if codexMultiAgentEnabled() {
-				t.Errorf("expected %q to be falsy", v)
+				t.Errorf("expected %q to disable multi-agent", v)
 			}
 		})
 	}
 }
 
 func TestEnsureCodexMultiAgentConfigCoexistsWithSandboxBlock(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.toml")
@@ -580,7 +578,7 @@ features.multi_agent = true
 // implicitly redefines the same table. The strict TOML parser used by
 // Codex (`toml-rs`) rejects that with `table 'features' already exists`.
 func TestRegressionFeaturesTableProducesValidTOML(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.toml")
@@ -606,7 +604,7 @@ experimental_thinking = true
 }
 
 func TestEnsureCodexMultiAgentConfigEmptyFileWritesAgentsDisabled(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.toml")
@@ -626,7 +624,7 @@ func TestEnsureCodexMultiAgentConfigEmptyFileWritesAgentsDisabled(t *testing.T) 
 }
 
 func TestEnsureCodexMultiAgentConfigAgentsTable(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.toml")
@@ -665,7 +663,7 @@ enabled = true
 }
 
 func TestEnsureCodexMultiAgentConfigDottedAgentsEnabled(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.toml")
@@ -689,7 +687,7 @@ agents . enabled = true
 }
 
 func TestEnsureCodexMultiAgentConfigAgentsRoleSubtableOnly(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	// A role sub-table implicitly creates `agents` without a bare `[agents]`
 	// header, so the root dotted-key form is still valid TOML.
@@ -722,7 +720,7 @@ description = "Research-focused role."
 // Configs written by daemons before agents.enabled was managed carry only
 // the multi-agent block; the next prepare must add the agents block.
 func TestEnsureCodexMultiAgentConfigUpgradesLegacyManagedBlock(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "config.toml")
@@ -771,7 +769,7 @@ description = "Research-focused role."
 		t.Fatal(err)
 	}
 	t.Setenv("CODEX_HOME", sharedHome)
-	t.Setenv(MulticaCodexMultiAgentEnv, "")
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	for _, tc := range []struct {
 		version string
@@ -835,7 +833,7 @@ description = "Research-focused role."
 }
 
 func TestEnsureCodexMultiAgentConfigDowngrade(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	for name, original := range map[string]string{
 		"root": `features.multi_agent_v2 = true
@@ -858,8 +856,7 @@ description = "Research-focused role."
 	} {
 		for _, oldVersion := range []string{"0.144.0", ""} {
 			t.Run(name+"/"+oldVersion, func(t *testing.T) {
-				t.Parallel()
-				configPath := filepath.Join(t.TempDir(), "config.toml")
+							configPath := filepath.Join(t.TempDir(), "config.toml")
 				if err := os.WriteFile(configPath, []byte(original), 0o644); err != nil {
 					t.Fatal(err)
 				}
@@ -919,7 +916,7 @@ description = "Research-focused role."
 }
 
 func TestEnsureCodexMultiAgentConfigStructuredV2(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 
 	for name, original := range map[string]string{
 		"v2_table": `[features.multi_agent_v2]
@@ -968,8 +965,7 @@ second line""" }
 `,
 	} {
 		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			configPath := filepath.Join(t.TempDir(), "config.toml")
+					configPath := filepath.Join(t.TempDir(), "config.toml")
 			original += "\n[agents.researcher]\ndescription = \"Research role\"\nenabled = true\n"
 			original += "\n[profiles.custom.features]\nmulti_agent_v2 = { enabled = true, max_concurrent_threads_per_session = 8 }\n"
 			originalConfig := parseTOML(t, original)
@@ -1040,7 +1036,7 @@ second line""" }
 }
 
 func TestEnsureCodexMultiAgentConfigInvalidInlineIsNotRewritten(t *testing.T) {
-	t.Parallel()
+	t.Setenv(MulticaCodexMultiAgentEnv, "0")
 	configPath := filepath.Join(t.TempDir(), "config.toml")
 	original := "[features]\nmulti_agent_v2 = { enabled = true,\n"
 	if err := os.WriteFile(configPath, []byte(original), 0o644); err != nil {

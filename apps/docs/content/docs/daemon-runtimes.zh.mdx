@@ -173,7 +173,7 @@ Hermes 在任务和聊天中的运行会将会话持久目录作为隔离的 `HE
 
 守护进程管理的 Codex 运行默认关闭 Codex 原生记忆，避免本机或前一次运行留下的记忆带进别的工作区。设置只写入这次运行专用的 `CODEX_HOME/config.toml`（`features.memories` 和 `memories.generate_memories`、`memories.use_memories` 均为 `false`），不改你的 `~/.codex/config.toml`。需要保留原生记忆时，在守护进程的环境中设置 `MULTICA_CODEX_MEMORY=1`。
 
-Codex 原生子智能体同样默认关闭：父线程结束时，易研 就把这次运行判为结束，仍在执行的子智能体的结果会丢失。接受这个风险的话，设置 `MULTICA_CODEX_MULTI_AGENT=1`。
+Codex 原生子智能体默认交给 Codex 自己决定。这次运行会等子线程结束后再收尾。需要强制关闭时，设置 `MULTICA_CODEX_MULTI_AGENT=0`。
 
 ## 运行时共享 [#私有与公开]
 

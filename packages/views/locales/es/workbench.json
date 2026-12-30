@@ -171,6 +171,8 @@
     "delivered": "Entregado",
     "accepted": "Aceptado",
     "acceptance": "Aceptación",
-    "acceptance_waiting": "Esperando tu revisión"
+    "acceptance_waiting": "Esperando tu revisión",
+    "not_started": "Aún no ha empezado",
+    "retry": "Reintentar"
   }
 }
