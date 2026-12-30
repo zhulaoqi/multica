@@ -16,7 +16,7 @@ Multica is a task management platform where people and agents collaborate on iss
 | `gitlab` | `git@gitlab.yeahmobi.com:yeahcloudadrd/multica.git` |
 
 - 缺少 `gitlab` 远程时执行 `git remote add gitlab git@gitlab.yeahmobi.com:yeahcloudadrd/multica.git`。不要改写已有的 `origin`。
-- 新提交放在 `release`。用户要求提交并推送时，先推 `origin release`，再推 `gitlab release`。只提交不推送时，两个远程都不要推。
+- 新提交放在 `release`。一项开发完成后就提交代码，不要等用户再催一次。用户要求提交并推送，或开发完成后需要把提交送到远端时，先推 `origin release`，再推 `gitlab release`。只提交不推送时，两个远程都不要推。
 - GitLab 的 `main` 受保护。不要向 `main` 或 `master` 强制推送。
 - 两个远程的 `release` 出现分叉时，先说明哪一边超前，再问用户怎么处理。不要自行覆盖另一边。
 
@@ -176,4 +176,5 @@ A member's agent is their digital twin: it represents them when they dispatch wo
 - Do not add internal compatibility shims, dual writes, fallback paths, or legacy adapters unless requested. This does not relax API response compatibility above.
 - Use names, types, and tests to express behavior. Code comments are English and kept for non-obvious rationale and constraints; remove superseded plans and incident narratives when updating code. Preserve tool directives and mixed-version contracts.
 - New global pre-workspace routes use a single word or `/{noun}/{verb}`, not hyphenated root names. Update `server/internal/handler/reserved_slugs.json`, run `pnpm generate:reserved-slugs`, and commit `packages/core/paths/reserved-slugs.ts` when changing reserved slugs.
+- After a development task is finished, commit the completed work. Do not leave finished changes uncommitted.
 - Use atomic conventional commits and the repository PR template. For releases, follow [.github/RELEASING.md](.github/RELEASING.md); default to a patch bump unless specified otherwise.

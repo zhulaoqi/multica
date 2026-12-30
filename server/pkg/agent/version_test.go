@@ -86,6 +86,8 @@ func TestCheckMinCLIVersion(t *testing.T) {
 		{"git-describe dev build past old tag", "v0.2.15-235-gdaf0e935", nil},
 		{"git-describe dirty dev build", "v0.2.15-235-gdaf0e935-dirty", nil},
 		{"git-describe dev build past current tag", "v0.2.21-3-gabc1234", nil},
+		{"unstamped source build", "dev", nil},
+		{"unstamped source build mixed case", "DEV", nil},
 	}
 	for _, tt := range tests {
 		err := CheckMinCLIVersion(tt.input)
@@ -107,6 +109,9 @@ func TestCheckMinCLIVersionForQuickCreateFields(t *testing.T) {
 	}
 	if err := CheckMinCLIVersionFor("v0.4.2-7-gabc1234", MinQuickCreateFieldsCLIVersion); err != nil {
 		t.Fatalf("dev build error = %v, want nil", err)
+	}
+	if err := CheckMinCLIVersionFor("dev", MinQuickCreateFieldsCLIVersion); err != nil {
+		t.Fatalf("unstamped dev build error = %v, want nil", err)
 	}
 }
 

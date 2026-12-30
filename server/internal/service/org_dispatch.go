@@ -306,15 +306,16 @@ func (s *OrgDispatchService) Dispatch(ctx context.Context, p OrgDispatchParams) 
 	if s.Delivery != nil {
 		candidates, wip, maxChildren, err := s.Delivery.SquadCandidates(ctx, squad)
 		if err != nil {
-			return OrgDispatchResult{}, err
-		}
-		if err := s.Delivery.Apply(ctx, DeliveryApplyInput{
+			slog.Warn("dispatch: list delivery candidates failed", "issue_id", util.UUIDToString(created.Issue.ID), "error", err)
+			_ = s.Delivery.StartOriginal(ctx, created.Issue, p.ActorID)
+		} else if err := s.Delivery.Apply(ctx, DeliveryApplyInput{
 			Issue: created.Issue, ActorID: p.ActorID, Candidates: candidates, WIPLimit: wip, MaxChildren: maxChildren,
 			StartUnsplit: func(ctx context.Context, issue db.Issue) error {
 				return s.Delivery.StartOriginal(ctx, issue, p.ActorID)
 			},
 		}); err != nil {
 			slog.Warn("dispatch: delivery plan failed", "issue_id", util.UUIDToString(created.Issue.ID), "error", err)
+			_ = s.Delivery.StartOriginal(ctx, created.Issue, p.ActorID)
 		}
 	}
 	return OrgDispatchResult{Issue: created.Issue, Squad: squad, Unit: unit, Project: project, Personal: personal}, nil

@@ -2,8 +2,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 echo "[INFO] $(date '+%Y-%m-%d %H:%M:%S') build agent-api"
-version="${VERSION:-dev}"
-commit="${COMMIT:-unknown}"
+version="${VERSION:-}"
+commit="${COMMIT:-}"
+if [[ -z "$version" ]]; then
+  version="$(git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null || printf 'dev')"
+fi
+if [[ -z "$commit" ]]; then
+  commit="$(git rev-parse --short HEAD 2>/dev/null || printf 'unknown')"
+fi
 out="docker/agent-api/out"
 mkdir -p "${out}"
 (

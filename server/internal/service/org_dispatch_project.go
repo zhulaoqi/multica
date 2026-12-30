@@ -86,13 +86,18 @@ func (s *OrgDispatchService) dispatchToProject(
 	if s.Delivery != nil {
 		candidates, err := s.Delivery.AgentCandidate(ctx, executor)
 		if err != nil {
-			return OrgDispatchResult{}, err
-		}
-		if err := s.Delivery.Apply(ctx, DeliveryApplyInput{
+			slog.Warn("project dispatch: load delivery candidate failed", "issue_id", util.UUIDToString(created.Issue.ID), "error", err)
+			if startErr := startExecutor(ctx, created.Issue); startErr != nil {
+				return OrgDispatchResult{}, startErr
+			}
+		} else if err := s.Delivery.Apply(ctx, DeliveryApplyInput{
 			Issue: created.Issue, ActorID: p.ActorID, Candidates: candidates,
 			StartUnsplit: startExecutor,
 		}); err != nil {
 			slog.Warn("project dispatch: delivery plan failed", "issue_id", util.UUIDToString(created.Issue.ID), "error", err)
+			if startErr := startExecutor(ctx, created.Issue); startErr != nil {
+				return OrgDispatchResult{}, startErr
+			}
 		}
 	} else if err := startExecutor(ctx, created.Issue); err != nil {
 		return OrgDispatchResult{}, err

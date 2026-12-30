@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log/slog"
 	"strings"
 
@@ -14,6 +13,7 @@ import (
 	"github.com/multica-ai/multica/server/internal/issuestatus"
 	"github.com/multica-ai/multica/server/internal/util"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
+	"github.com/multica-ai/multica/server/pkg/llm"
 )
 
 const (
@@ -63,7 +63,7 @@ func (s *DeliveryService) Apply(ctx context.Context, in DeliveryApplyInput) erro
 	if existing, err := s.Queries.GetIssueDelivery(ctx, in.Issue.ID); err == nil && existing.Status == deliveryStatusApplied {
 		return nil
 	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return err
+		return s.continueAsSingle(ctx, in, err.Error())
 	}
 
 	_, _ = s.Queries.UpsertIssueDelivery(ctx, db.UpsertIssueDeliveryParams{
@@ -76,24 +76,20 @@ func (s *DeliveryService) Apply(ctx context.Context, in DeliveryApplyInput) erro
 			s.postSystemComment(ctx, in.Issue, "计划不能拆分："+err.Error())
 			plan = DeliveryPlan{Split: false, Reason: err.Error()}
 		} else {
-			return s.fail(ctx, in.Issue, err.Error())
+			return s.continueAsSingle(ctx, in, err.Error())
 		}
 	}
 	if !plan.Split {
-		if err := s.savePlan(ctx, in.Issue, deliveryStatusApplied, plan, ""); err != nil {
-			return err
-		}
+		_ = s.savePlan(ctx, in.Issue, deliveryStatusApplied, plan, "")
 		if in.StartUnsplit != nil {
 			return in.StartUnsplit(ctx, in.Issue)
 		}
 		return nil
 	}
 	if err := s.createChildren(ctx, in, plan); err != nil {
-		return s.fail(ctx, in.Issue, err.Error())
+		return s.continueAsSingle(ctx, in, err.Error())
 	}
-	if err := s.savePlan(ctx, in.Issue, deliveryStatusApplied, plan, ""); err != nil {
-		return err
-	}
+	_ = s.savePlan(ctx, in.Issue, deliveryStatusApplied, plan, "")
 	s.postSystemComment(ctx, in.Issue, "已拆成子任务："+plan.Reason)
 	return s.startReadyChildren(ctx, in.Issue)
 }
@@ -119,19 +115,13 @@ func (s *DeliveryService) buildPlan(ctx context.Context, in DeliveryApplyInput) 
 		allowed[candidate.ID] = struct{}{}
 	}
 	if s.LLM == nil {
-		// No planner configured: keep the previous single-task start instead of
-		// blocking every dispatch on a missing model.
-		return DeliveryPlan{
-			Split:  false,
-			Reason: "planner unavailable",
-			Items: []DeliveryPlanItem{{
-				Title: in.Issue.Title, Goal: in.Issue.Title, Acceptance: "按任务描述完成",
-				AssigneeID: in.Candidates[0].ID, Stage: 1, CodeScope: "issue", OutOfScope: "未列出的范围",
-			}},
-		}, nil
+		return unsplitPlan(in), nil
 	}
 	raw, err := s.LLM.GenerateText(ctx, "", deliveryPlanSystemPrompt, deliveryPlanPrompt(in.Issue.Title, textOrEmpty(in.Issue.Description), in.Candidates))
 	if err != nil {
+		if errors.Is(err, llm.ErrNotConfigured) {
+			return unsplitPlan(in), nil
+		}
 		return DeliveryPlan{}, err
 	}
 	plan, err := ParseDeliveryPlan(raw, allowed)
@@ -184,19 +174,19 @@ func (s *DeliveryService) createChildren(ctx context.Context, in DeliveryApplyIn
 			return err
 		}
 		result, err := s.Issues.Create(ctx, IssueCreateParams{
-			WorkspaceID:   in.Issue.WorkspaceID,
-			Title:         item.Title,
-			Description:   pgtype.Text{String: childDescription(item), Valid: true},
-			Status:        status,
-			Priority:      in.Issue.Priority,
-			AssigneeType:  pgtype.Text{String: "agent", Valid: true},
-			AssigneeID:    assignee,
-			CreatorType:   "member",
-			CreatorID:     in.ActorID,
-			ParentIssueID: in.Issue.ID,
-			ProjectID:     in.Issue.ProjectID,
-			OrgUnitID:     in.Issue.OrgUnitID,
-			Stage:         pgtype.Int4{Int32: int32(item.Stage), Valid: true},
+			WorkspaceID:    in.Issue.WorkspaceID,
+			Title:          item.Title,
+			Description:    pgtype.Text{String: childDescription(item), Valid: true},
+			Status:         status,
+			Priority:       in.Issue.Priority,
+			AssigneeType:   pgtype.Text{String: "agent", Valid: true},
+			AssigneeID:     assignee,
+			CreatorType:    "member",
+			CreatorID:      in.ActorID,
+			ParentIssueID:  in.Issue.ID,
+			ProjectID:      in.Issue.ProjectID,
+			OrgUnitID:      in.Issue.OrgUnitID,
+			Stage:          pgtype.Int4{Int32: int32(item.Stage), Valid: true},
 			AllowDuplicate: true,
 		}, IssueCreateOpts{
 			ActorID:                 util.UUIDToString(in.ActorID),
@@ -256,14 +246,36 @@ func (s *DeliveryService) startReadyChildren(ctx context.Context, parent db.Issu
 	return nil
 }
 
-func (s *DeliveryService) fail(ctx context.Context, issue db.Issue, reason string) error {
+func unsplitPlan(in DeliveryApplyInput) DeliveryPlan {
+	assignee := ""
+	if len(in.Candidates) > 0 {
+		assignee = in.Candidates[0].ID
+	}
+	return DeliveryPlan{
+		Split:  false,
+		Reason: "planner unavailable",
+		Items: []DeliveryPlanItem{{
+			Title: in.Issue.Title, Goal: in.Issue.Title, Acceptance: "按任务描述完成",
+			AssigneeID: assignee, Stage: 1, CodeScope: "issue", OutOfScope: "未列出的范围",
+		}},
+	}
+}
+
+// continueAsSingle keeps the original handoff when planning cannot finish.
+// The parent still starts with its original executor.
+func (s *DeliveryService) continueAsSingle(ctx context.Context, in DeliveryApplyInput, reason string) error {
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
 		reason = "计划失败"
 	}
-	_ = s.savePlan(ctx, issue, deliveryStatusFailed, DeliveryPlan{}, reason)
-	s.postSystemComment(ctx, issue, "还没开始："+reason)
-	return fmt.Errorf("delivery plan failed: %s", reason)
+	if s.Queries != nil {
+		_ = s.savePlan(ctx, in.Issue, deliveryStatusSkipped, DeliveryPlan{}, reason)
+		s.postSystemComment(ctx, in.Issue, "计划未完成，按原任务开工："+reason)
+	}
+	if in.StartUnsplit != nil {
+		return in.StartUnsplit(ctx, in.Issue)
+	}
+	return nil
 }
 
 func (s *DeliveryService) savePlan(ctx context.Context, issue db.Issue, status string, plan DeliveryPlan, reason string) error {

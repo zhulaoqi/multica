@@ -33,6 +33,10 @@ const SEMVER_RE = /v?(\d+)\.(\d+)\.(\d+)/;
 // the gate for staging or production users running stale stable releases.
 const DEV_DESCRIBE_RE = /^v?\d+\.\d+\.\d+-\d+-g[0-9a-fA-F]+/;
 
+function isDevCliVersion(current: string): boolean {
+  return current.toLowerCase() === "dev" || DEV_DESCRIBE_RE.test(current);
+}
+
 function parseSemver(raw: string): [number, number, number] | null {
   const m = SEMVER_RE.exec(raw.trim());
   if (!m) return null;
@@ -49,8 +53,8 @@ function lessThan(a: [number, number, number], b: [number, number, number]) {
  * Check a daemon-reported CLI version string against the minimum. Returns
  * `"missing"` for empty/unparsable input (fail closed — same policy as the
  * server) and `"too_old"` for a parsable version below the threshold.
- * Dev-built daemons (git-describe shape) are always OK — the version string
- * itself is the shared signal, so frontend and server agree by construction.
+ * Dev-built daemons are always OK: either a git-describe string, or the
+ * unstamped default `dev`. Empty and other unparsable values still fail closed.
  */
 export function checkQuickCreateCliVersion(detected: string | undefined | null): CliVersionCheck {
   return checkCliVersion(detected, MIN_QUICK_CREATE_CLI_VERSION);
@@ -68,7 +72,7 @@ function checkCliVersion(
   minimum: string,
 ): CliVersionCheck {
   const current = (detected ?? "").trim();
-  if (DEV_DESCRIBE_RE.test(current)) {
+  if (isDevCliVersion(current)) {
     return { state: "ok", current, min: minimum };
   }
   const parsed = current ? parseSemver(current) : null;
@@ -113,7 +117,7 @@ export function chatProjectContextSupported(detected: string | undefined | null)
 function meetsMinCliVersion(detected: string | undefined | null, minimum: string): boolean {
   const current = (detected ?? "").trim();
   if (!current) return false;
-  if (DEV_DESCRIBE_RE.test(current)) return true;
+  if (isDevCliVersion(current)) return true;
   const parsed = parseSemver(current);
   if (!parsed) return false;
   return !lessThan(parsed, parseSemver(minimum)!);

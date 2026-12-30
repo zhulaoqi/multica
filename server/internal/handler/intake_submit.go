@@ -189,17 +189,18 @@ func (h *Handler) CreateIntakeRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.Delivery != nil && plan.Enqueue && !future {
+		startIntake := func(ctx context.Context, issue db.Issue) error {
+			_, err := h.TaskService.EnqueueTaskForIssue(ctx, issue)
+			return err
+		}
 		candidates, candErr := h.Delivery.AgentCandidate(r.Context(), assignee)
-		if candErr == nil {
-			if err := h.Delivery.Apply(r.Context(), service.DeliveryApplyInput{
-				Issue: created.Issue, ActorID: userUUID, Candidates: candidates,
-				StartUnsplit: func(ctx context.Context, issue db.Issue) error {
-					_, err := h.TaskService.EnqueueTaskForIssue(ctx, issue)
-					return err
-				},
-			}); err != nil {
-				_ = h.Queries.SetIntakeProgress(r.Context(), setIntakeProgress(stored.ID, "还没开始", "计划没有完成"))
-			}
+		if candErr != nil {
+			_ = startIntake(r.Context(), created.Issue)
+		} else if err := h.Delivery.Apply(r.Context(), service.DeliveryApplyInput{
+			Issue: created.Issue, ActorID: userUUID, Candidates: candidates,
+			StartUnsplit: startIntake,
+		}); err != nil {
+			_ = startIntake(r.Context(), created.Issue)
 		}
 	} else if h.Delivery == nil && plan.Enqueue && !created.AssignedTaskID.Valid {
 		// Create already tried to enqueue when delivery planning is off.
@@ -225,11 +226,6 @@ func (h *Handler) CreateIntakeRequest(w http.ResponseWriter, r *http.Request) {
 	if h.Delivery == nil && plan.Enqueue && !created.AssignedTaskID.Valid {
 		resp.EnqueueError = "enqueue_failed"
 		_ = h.Queries.SetIntakeProgress(r.Context(), setIntakeProgress(stored.ID, "还没排上", "入队没有成功"))
-	}
-	if h.Delivery != nil {
-		if row, err := h.Queries.GetIssueDelivery(r.Context(), created.Issue.ID); err == nil && row.Status == "failed" {
-			resp.EnqueueError = "plan_failed"
-		}
 	}
 	writeJSON(w, http.StatusCreated, resp)
 }
