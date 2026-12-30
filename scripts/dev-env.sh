@@ -733,7 +733,7 @@ start_daemon() {
   # "fork/exec .../go-build.../exe/multica: no such file or directory".
   info "Building $MULTICA_BIN (a go run daemon would fail every task later)."
   build_commit="$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || printf 'unknown')"
-  build_version="$(git -C "$REPO_ROOT" describe --tags --match 'v[0-9]*' --dirty 2>/dev/null || printf 'dev')"
+  build_version="$(bash "$REPO_ROOT/scripts/resolve-cli-version.sh")"
   (cd "$REPO_ROOT/server" && go build -ldflags "-X main.version=$build_version -X main.commit=${build_commit:0:9} -X main.buildCommit=$build_commit" -o bin/multica ./cmd/multica) || die "Failed to build the multica CLI."
 
   "${CLEAN_ENV[@]}" MULTICA_WORKSPACES_ROOT="$WORKSPACES_ROOT" \

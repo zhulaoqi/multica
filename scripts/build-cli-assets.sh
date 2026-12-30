@@ -121,13 +121,7 @@ NODE
   export GOPROXY="${GOPROXY:-https://goproxy.cn,https://proxy.golang.org,direct}"
 fi
 
-version="${VERSION:-}"
-if [[ -z "$version" ]]; then
-  version="$(git -C "$root_dir" describe --tags --always 2>/dev/null || true)"
-fi
-if [[ -z "$version" ]]; then
-  version="dev"
-fi
+version="$(bash "${root_dir}/scripts/resolve-cli-version.sh")"
 version="${version//\//-}"
 
 commit="${COMMIT:-}"

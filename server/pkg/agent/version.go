@@ -85,18 +85,14 @@ var (
 // gate for staging or production users running stale stable releases.
 var devDescribeRe = regexp.MustCompile(`^v?\d+\.\d+\.\d+-\d+-g[0-9a-fA-F]+`)
 
-func isDevCLIVersion(detected string) bool {
-	return strings.EqualFold(detected, "dev") || devDescribeRe.MatchString(detected)
-}
-
 // CheckMinCLIVersion returns nil when `detected` parses as ≥ minimum. Returns
 // ErrCLIVersionMissing for empty or unparsable input, and ErrCLIVersionTooOld
 // when parsable but below the minimum. The caller can check for these
 // sentinel errors with errors.Is to drive the response shape.
 //
-// Dev-built daemons always pass: either a git-describe string, or the
-// unstamped default `dev` used when a build does not inject main.version.
-// Empty and other unparsable values still fail closed.
+// Dev-built daemons (git-describe shape) always pass — the version string
+// itself is the shared signal, so the modal pre-check and this server gate
+// agree by construction without needing to compare separate env flags.
 func CheckMinCLIVersion(detected string) error {
 	return CheckMinCLIVersionFor(detected, MinQuickCreateCLIVersion)
 }
@@ -109,7 +105,7 @@ func CheckMinCLIVersionFor(detected, minimum string) error {
 	if d == "" {
 		return ErrCLIVersionMissing
 	}
-	if isDevCLIVersion(d) {
+	if devDescribeRe.MatchString(d) {
 		return nil
 	}
 	parsed, err := parseSemver(d)

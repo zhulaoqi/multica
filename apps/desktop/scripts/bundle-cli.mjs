@@ -14,7 +14,7 @@
 // Go compile error is fatal — you want that to block dev, not hide.
 
 import { access, chmod, copyFile, mkdir, rm } from "node:fs/promises";
-import { constants } from "node:fs";
+import { constants, readFileSync } from "node:fs";
 import { execFileSync, execSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -102,8 +102,24 @@ async function exists(p) {
   }
 }
 
+function productVersion() {
+  try {
+    const pkg = JSON.parse(readFileSync(join(repoRoot, "apps", "web", "package.json"), "utf8"));
+    if (/^\d+\.\d+\.\d+$/.test(pkg.version)) return pkg.version;
+  } catch {
+    // Fall through to the checked-in product version when the manifest is unreadable.
+  }
+  return "0.8.0";
+}
+
+function bundledCliVersion() {
+  const derived = deriveVersion();
+  if (derived && !derived.startsWith("0.0.0-g")) return derived;
+  return productVersion();
+}
+
 if (hasGo()) {
-  const version = deriveVersion() || "dev";
+  const version = bundledCliVersion();
   const commit = git("rev-parse", "--short", "HEAD") || "unknown";
   const buildCommit = git("rev-parse", "HEAD") || "unknown";
   const date = new Date().toISOString().replace(/\.\d+Z$/, "Z");

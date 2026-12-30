@@ -30,9 +30,9 @@ describe("checkQuickCreateCliVersion", () => {
     expect(checkQuickCreateCliVersion("0.1.0-1-gabc1234").state).toBe("ok");
   });
 
-  it("treats an unstamped source build as ok", () => {
-    expect(checkQuickCreateCliVersion("dev").state).toBe("ok");
-    expect(checkQuickCreateCliVersion("DEV").state).toBe("ok");
+  it("returns missing for an unstamped source build", () => {
+    expect(checkQuickCreateCliVersion("dev").state).toBe("missing");
+    expect(checkQuickCreateCliVersion("DEV").state).toBe("missing");
   });
 });
 
@@ -41,7 +41,7 @@ describe("checkQuickCreateFieldsCliVersion", () => {
     expect(checkQuickCreateFieldsCliVersion("0.4.2").state).toBe("too_old");
     expect(checkQuickCreateFieldsCliVersion("0.4.3").state).toBe("ok");
     expect(checkQuickCreateFieldsCliVersion("v0.4.3-1-gabc1234").state).toBe("ok");
-    expect(checkQuickCreateFieldsCliVersion("dev").state).toBe("ok");
+    expect(checkQuickCreateFieldsCliVersion("dev").state).toBe("missing");
   });
 });
 
@@ -67,7 +67,7 @@ describe("chatProjectContextSupported", () => {
   it("treats git-describe dev builds as supported regardless of base tag", () => {
     expect(chatProjectContextSupported("v0.4.8-37-g5d0275d68")).toBe(true);
     expect(chatProjectContextSupported("v0.1.0-235-gdaf0e935-dirty")).toBe(true);
-    expect(chatProjectContextSupported("dev")).toBe(true);
+    expect(chatProjectContextSupported("dev")).toBe(false);
   });
 });
 
