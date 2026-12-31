@@ -25,7 +25,7 @@ import { propertyListOptions } from "@multica/core/properties/queries";
 import { isAgentRuntimeBound } from "@multica/core/agents";
 import { ApiError } from "@multica/core/api";
 import { agentListOptions, memberListOptions, squadListOptions } from "@multica/core/workspace/queries";
-import { shortcutMatchesEvent, useShortcut } from "@multica/core/shortcuts";
+import { useShortcut } from "@multica/core/shortcuts";
 import { Button } from "@multica/ui/components/ui/button";
 import { IconButton } from "@multica/ui/components/common/icon-button";
 import { Input } from "@multica/ui/components/ui/input";
@@ -54,6 +54,7 @@ import { ActorAvatar } from "../../common/actor-avatar";
 import { ShortcutKeycaps } from "../../common/shortcut-keycaps";
 import { useViewingTimezone } from "../../common/use-viewing-timezone";
 import { useT } from "../../i18n";
+import { handleComposerTextareaKeyDown } from "../../editor/composer-textarea";
 import { matchesPinyin } from "../../editor/extensions/pinyin-match";
 import { PickerEmpty, PickerItem, PickerSection, PropertyPicker } from "./pickers/property-picker";
 import { IssuePickerModal } from "../../modals/issue-picker-modal";
@@ -211,12 +212,6 @@ export function WakeupCreateForm({
         event.preventDefault();
         void submit();
       }}
-      onKeyDown={(event) => {
-        if (sendShortcut && shortcutMatchesEvent(sendShortcut, event.nativeEvent) && !event.nativeEvent.isComposing) {
-          event.preventDefault();
-          void submit();
-        }
-      }}
     >
       <Title id={`${id}-title`} className="text-title-sm font-semibold">
         {t(($) => $.wakeups.create.title)}
@@ -261,6 +256,15 @@ export function WakeupCreateForm({
         placeholder={t(($) => $.wakeups.create.instruction_placeholder)}
         className="max-h-[30dvh] resize-y text-base md:text-label"
         onChange={(event) => update({ instruction: event.target.value })}
+        onKeyDown={(event) => {
+          handleComposerTextareaKeyDown(event, {
+            value: draft.instruction,
+            onChange: (instruction) => update({ instruction }),
+            onSend: () => {
+              void submit();
+            },
+          });
+        }}
       />
       {draft.condition === "recurring" && (
         <div className="mt-4 grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-y-2.5">

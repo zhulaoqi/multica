@@ -210,7 +210,7 @@
     "reserved_error": "Reservado por el navegador o la ventana de escritorio.",
     "send_error": "Enviar solo puede usar Enter o Mod+Enter.",
     "unsafe_error": "Esta tecla interferiría con la escritura o la navegación básica del teclado.",
-    "send_enter_hint": "Shift+Enter inserta un párrafo, continúa una lista o añade un salto de línea en un bloque de código.",
+    "send_enter_hint": "Shift+Enter, Ctrl+Enter o ⌘+Enter inserta un párrafo, continúa una lista o añade un salto de línea en un bloque de código.",
     "categories": {
       "general": "General",
       "navigation": "Navegación"
@@ -250,7 +250,7 @@
       },
       "send": {
         "label": "Enviar",
-        "description": "También envía nuevas tareas."
+        "description": "Envía comentarios y mensajes de chat. Crear una tarea sigue usando Ctrl/⌘+Enter."
       },
       "goBack": {
         "label": "Ir atrás",

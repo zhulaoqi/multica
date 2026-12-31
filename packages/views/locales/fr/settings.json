@@ -228,7 +228,7 @@
     "reserved_error": "Réservé par le navigateur ou la fenêtre de bureau.",
     "send_error": "Envoyer ne peut utiliser que Entrée ou Mod+Entrée.",
     "unsafe_error": "Cette touche gênerait la saisie ou la navigation clavier de base.",
-    "send_enter_hint": "Maj+Entrée insère un paragraphe, poursuit une liste, ou ajoute un saut de ligne dans un bloc de code.",
+    "send_enter_hint": "Maj+Entrée, Ctrl+Entrée ou ⌘+Entrée insère un paragraphe, poursuit une liste, ou ajoute un saut de ligne dans un bloc de code.",
     "categories": {
       "general": "Général",
       "navigation": "Navigation"
@@ -268,7 +268,7 @@
       },
       "send": {
         "label": "Envoyer",
-        "description": "Permet aussi de créer des tâches."
+        "description": "Envoie commentaires et messages. La création de tâche utilise toujours Ctrl/⌘+Entrée."
       },
       "goBack": {
         "label": "Revenir en arrière",

@@ -191,6 +191,12 @@ export interface EditorExtensionsOptions {
    * context; the setup layer owns React Query + workspace access.
    */
   resolveIssueIdentifierRef?: RefObject<IssueIdentifierResolver | undefined>;
+  /**
+   * Override the chord that fires `onSubmit`. Message composers follow the
+   * configured send shortcut. Issue-create keeps Mod+Enter so a plain Enter
+   * in the description stays a newline.
+   */
+  getSubmitShortcut?: () => import("@multica/core/shortcuts").ShortcutChord | null;
 }
 
 export function createEditorExtensions(
@@ -309,7 +315,7 @@ export function createEditorExtensions(
       if (!fn) return false;
       fn();
       return true;
-    }),
+    }, options.getSubmitShortcut),
     createBlurShortcutExtension(),
     createFileUploadExtension(options.onUploadFileRef!, options.pasteAsFileThresholdRef),
   ];

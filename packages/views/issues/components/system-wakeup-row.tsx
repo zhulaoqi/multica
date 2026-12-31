@@ -17,6 +17,7 @@ import {
 } from "@multica/ui/components/ui/popover";
 import { TruncatedTooltip } from "@multica/ui/components/common/truncated-tooltip";
 import { useT } from "../../i18n";
+import { handleComposerTextareaKeyDown } from "../../editor/composer-textarea";
 import { useWakeupText } from "./wakeup-presentation";
 
 const MAX_INSTRUCTION_BYTES = 4000;
@@ -230,10 +231,14 @@ function InstructionEditor({
           setError("");
         }}
         onKeyDown={(event) => {
-          if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            event.currentTarget.form?.requestSubmit();
-          }
+          handleComposerTextareaKeyDown(event, {
+            value,
+            onChange: (next) => {
+              setValue(next);
+              setError("");
+            },
+            onSend: () => event.currentTarget.form?.requestSubmit(),
+          });
         }}
       />
       {error && (

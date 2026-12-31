@@ -7,7 +7,7 @@
     "empty_description": "用一句話描述要做的事，系統會判斷交給哪個部門，部門負責人再拆分成任務。",
     "placeholder": "想做什麼？",
     "send": "傳送",
-    "composer_hint": "Enter 傳送，Shift+Enter 換行",
+    "composer_hint": "Enter 傳送，Shift+Enter 或 Ctrl+Enter 換行",
     "routing": "正在判斷交給哪個部門…",
     "selected_department": "僅交給該部門",
     "route_automatically": "由系統自動選擇部門",

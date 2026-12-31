@@ -8,8 +8,8 @@ import { Paragraph } from "@tiptap/extension-paragraph";
 import { Text } from "@tiptap/extension-text";
 import Placeholder from "@tiptap/extension-placeholder";
 import {
+  MOD_ENTER_SHORTCUT,
   getShortcut,
-  isPlainShortcut,
   type ShortcutChord,
 } from "@multica/core/shortcuts";
 import { cn } from "@multica/ui/lib/utils";
@@ -68,20 +68,20 @@ const SingleLineDocument = Document.extend({
 // Keyboard shortcuts: Enter → submit, Escape → blur
 
 /**
- * Whether `onSubmitShortcut` may fire for the configured `send` chord.
+ * Whether `onSubmitShortcut` may fire.
  *
  * Plain Enter is excluded on purpose. The keymap below already owns that key
  * ("finish editing"), and unlike a prose editor a single-line title has no
  * newline to trade it against — so a `send` configured as plain Enter would
  * turn every Enter into a create from a half-typed title. That is exactly the
  * misfire #5532 removed, so the title keeps plain Enter inert and only honors
- * an explicit chord. Hosts wanting plain-Enter submit still pass `onSubmit`.
+ * Mod+Enter. Hosts wanting plain-Enter submit still pass `onSubmit`.
  */
 export function titleShortcutSubmitAllowed(
   sendShortcut: ShortcutChord | null,
 ): boolean {
   if (!sendShortcut) return false;
-  return !isPlainShortcut(sendShortcut, "Enter");
+  return true;
 }
 
 function createTitleKeymap(opts: {
@@ -167,7 +167,7 @@ const TitleEditor = forwardRef<TitleEditorRef, TitleEditorProps>(
                 if (!titleShortcutSubmitAllowed(getShortcut("send"))) return false;
                 fn();
                 return true;
-              }),
+              }, () => MOD_ENTER_SHORTCUT),
             ]
           : []),
       ],

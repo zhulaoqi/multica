@@ -49,6 +49,7 @@ import { issueIdentifierOptions } from "@multica/core/issues/queries";
 import { workspaceListOptions } from "@multica/core/workspace/queries";
 import { isIssueIdentifier } from "@multica/ui/markdown";
 import type { Attachment } from "@multica/core/types";
+import { MOD_ENTER_SHORTCUT } from "@multica/core/shortcuts";
 import {
   parseMarkdownChunked,
   MARKDOWN_CHUNK_THRESHOLD,
@@ -136,6 +137,11 @@ interface ContentEditorBaseProps {
   className?: string;
   debounceMs?: number;
   onSubmit?: () => void;
+  /**
+   * Chord that fires `onSubmit`. Defaults to the configured send shortcut.
+   * Pass `"mod-enter"` for issue-create so plain Enter stays a newline.
+   */
+  submitShortcut?: "send" | "mod-enter";
   onBlur?: () => void;
   /**
    * Upload transport. `uploadId` is minted by the editor when it inserts the
@@ -369,6 +375,7 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
       className,
       debounceMs = 300,
       onSubmit,
+      submitShortcut = "send",
       onBlur,
       onUploadFile,
       pasteAsFileThreshold,
@@ -626,6 +633,10 @@ const ContentEditor = forwardRef<ContentEditorRef, ContentEditorProps>(
             quickActionMenuRef.current?.getQuickActionContent?.(id) ?? "",
         },
         resolveIssueIdentifierRef,
+        getSubmitShortcut:
+          submitShortcut === "mod-enter"
+            ? () => MOD_ENTER_SHORTCUT
+            : undefined,
       }),
       onUpdate: ({ editor: ed }) => {
         if (!onUpdateRef.current) return;

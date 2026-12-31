@@ -7,7 +7,7 @@
     "empty_description": "やることを自分の言葉で書いてください。適切な部署に振り分けられ、その責任者がタスクに分解します。",
     "placeholder": "何をしますか？",
     "send": "送信",
-    "composer_hint": "Enter で送信、Shift+Enter で改行",
+    "composer_hint": "Enter で送信、Shift+Enter または Ctrl+Enter で改行",
     "routing": "担当部署を判断しています…",
     "selected_department": "この部署のみ",
     "route_automatically": "部署を自動で選ぶ",

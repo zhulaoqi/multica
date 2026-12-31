@@ -17,7 +17,7 @@ import { useUpdateIssue, useBatchUpdateIssues } from "@multica/core/issues/mutat
 import { errorCode } from "@multica/core/api";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { useWorkspaceId } from "@multica/core/hooks";
-import { useShortcut, shortcutMatchesEvent, isPlainShortcut } from "@multica/core/shortcuts";
+import { MOD_ENTER_SHORTCUT, shortcutMatchesEvent } from "@multica/core/shortcuts";
 import { isImeComposing } from "@multica/core/utils";
 import { ShortcutKeycaps } from "../common/shortcut-keycaps";
 import { useStatusLabel } from "../issues/utils/status-label";
@@ -100,7 +100,7 @@ export function RunConfirmModal({
   const { t } = useT("modals");
   const { t: tIssues } = useT("issues");
   const { getActorName } = useActorName();
-  const sendShortcut = useShortcut("send");
+  const sendShortcut = MOD_ENTER_SHORTCUT;
   const d = (data ?? {}) as RunConfirmData;
   const issueIds = d.issueIds ?? [];
 
@@ -193,16 +193,6 @@ export function RunConfirmModal({
     // composition is the user picking a candidate, never a confirmation.
     if (e.defaultPrevented || e.repeat || isImeComposing(e)) return;
     if (!shortcutMatchesEvent(sendShortcut, e.nativeEvent)) return;
-    // Only a BARE Enter activates a focused button (Chromium fires no click
-    // for ⌘/Ctrl+Enter), so a `send` remapped to plain Enter is the one case
-    // where confirming here too would double-write — and on "Don't start yet"
-    // the two writes would disagree about suppress_run. Every chord form
-    // reaches the footer as a dead key without us, so it must not be skipped.
-    const activatesFocusedButton =
-      isPlainShortcut(sendShortcut, "Enter") &&
-      e.target instanceof HTMLElement &&
-      e.target.closest("button") !== null;
-    if (activatesFocusedButton) return;
     e.preventDefault();
     void submit(false);
   };

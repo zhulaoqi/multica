@@ -228,7 +228,7 @@
     "reserved_error": "Reserved by the browser or desktop window.",
     "send_error": "Send can only use Enter or Mod+Enter.",
     "unsafe_error": "This key would interfere with typing or basic keyboard navigation.",
-    "send_enter_hint": "Shift+Enter inserts a paragraph, continues a list, or adds a code-block newline.",
+    "send_enter_hint": "Shift+Enter, Ctrl+Enter, or ⌘+Enter inserts a paragraph, continues a list, or adds a code-block newline.",
     "categories": {
       "general": "General",
       "navigation": "Navigation"
@@ -268,7 +268,7 @@
       },
       "send": {
         "label": "Send",
-        "description": "Also submits new issues."
+        "description": "Sends comments and chat messages. Creating an issue still uses Ctrl/⌘+Enter."
       },
       "goBack": {
         "label": "Go back",

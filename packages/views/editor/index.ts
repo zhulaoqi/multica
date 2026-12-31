@@ -21,6 +21,7 @@ export { useEditorUpload } from "./use-editor-upload";
 export { FileDropOverlay } from "./file-drop-overlay";
 export { useLazyEditor, type LazyEditorHandle, type LazyFocusTarget } from "./use-lazy-editor";
 export { anchorFromPoint, type TextAnchor } from "./text-anchor";
+export { handleComposerTextareaKeyDown } from "./composer-textarea";
 export { useDownloadAttachment } from "./use-download-attachment";
 export { AttachmentDownloadProvider } from "./attachment-download-context";
 export {

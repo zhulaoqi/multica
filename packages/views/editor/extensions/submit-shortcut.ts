@@ -24,10 +24,13 @@ export function shouldHandleSubmitShortcut(
 }
 
 /**
- * When plain Enter becomes Send, Shift+Enter must inherit the old Enter
+ * When plain Enter becomes Send, modified Enter must inherit the old Enter
  * behavior instead of Tiptap's normal hard-break behavior. Replaying the
  * editor's Enter keymap preserves paragraphs, patched list exit/continuation,
  * code-block newlines, and open suggestion pickers.
+ *
+ * Shift+Enter, Ctrl+Enter, and Cmd+Enter all count as newline while Send is
+ * plain Enter.
  */
 export function shouldReplayNativeEnter(
   event: KeyboardEvent,
@@ -39,10 +42,8 @@ export function shouldReplayNativeEnter(
     !isImeComposing(event) &&
     isPlainShortcut(configuredShortcut, "Enter") &&
     event.key === "Enter" &&
-    event.shiftKey &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.altKey
+    !event.altKey &&
+    (event.shiftKey || event.metaKey || event.ctrlKey)
   );
 }
 
@@ -52,6 +53,7 @@ export function shouldReplayNativeEnter(
  */
 export function createSubmitShortcutExtension(
   onSubmit: () => boolean,
+  getSubmitShortcut: () => ShortcutChord | null = () => getShortcut("send"),
 ) {
   return Extension.create({
     name: "submitShortcut",
@@ -67,7 +69,7 @@ export function createSubmitShortcutExtension(
           props: {
             handleKeyDown(view, event) {
               if (replayingEnter) return false;
-              const shortcut = getShortcut("send");
+              const shortcut = getSubmitShortcut();
 
               if (
                 shouldReplayNativeEnter(event, shortcut, view.composing)

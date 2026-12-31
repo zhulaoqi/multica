@@ -50,7 +50,7 @@ import {
   checkQuickCreateFieldsCliVersion,
   readRuntimeCliVersion,
 } from "@multica/core/runtimes";
-import { useShortcut } from "@multica/core/shortcuts";
+import { MOD_ENTER_SHORTCUT, useShortcut } from "@multica/core/shortcuts";
 import { ShortcutKeycaps } from "../common/shortcut-keycaps";
 import { DeferredTooltip } from "../common/deferred-tooltip";
 import {
@@ -657,7 +657,7 @@ export function AgentCreatePanel({
             // to spare — drop the hint at the same breakpoint the
             // footer reflows at.
             <ShortcutKeycaps
-              shortcut={sendShortcut}
+              shortcut={MOD_ENTER_SHORTCUT}
               decorative
               className="ml-1 max-sm:hidden"
               keyClassName="border-background/30 bg-background/15 text-primary-foreground shadow-none"
@@ -777,6 +777,7 @@ export function AgentCreatePanel({
             onUploadingChange={uploadGate.onUploadingChange}
             attachments={pendingAttachments}
             onSubmit={submit}
+            submitShortcut="mod-enter"
             debounceMs={150}
           />
           {isDragOver && <FileDropOverlay />}

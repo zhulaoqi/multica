@@ -7,7 +7,7 @@
     "empty_description": "Describe the work in your own words. 易研 routes it to the right department, and its lead breaks it into tasks.",
     "placeholder": "What needs doing?",
     "send": "Send",
-    "composer_hint": "Enter to send, Shift+Enter for a new line",
+    "composer_hint": "Enter to send, Shift+Enter or Ctrl+Enter for a new line",
     "routing": "Finding the right department…",
     "selected_department": "Only this department",
     "route_automatically": "Choose the department automatically",

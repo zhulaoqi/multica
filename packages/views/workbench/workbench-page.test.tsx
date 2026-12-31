@@ -569,6 +569,15 @@ describe("WorkbenchPage", () => {
     expect(state.mutateAsync).not.toHaveBeenCalled();
   });
 
+  it("keeps Ctrl+Enter as a newline instead of sending", async () => {
+    renderPage();
+    const input = screen.getByRole("textbox", { name: "What needs doing?" });
+    await userEvent.type(input, "First line");
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+
+    expect(state.mutateAsync).not.toHaveBeenCalled();
+  });
+
   it("keeps the text and offers a retry when dispatch fails", async () => {
     state.mutateAsync.mockRejectedValue(
       new ApiError("unroutable", 422, "Unprocessable Entity", {

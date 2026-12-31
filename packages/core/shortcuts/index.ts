@@ -35,3 +35,9 @@ export {
   findShortcutConflict,
   type ShortcutOverrides,
 } from "./store";
+export {
+  MOD_ENTER_SHORTCUT,
+  composerEnterAction,
+  insertTextareaNewline,
+  type ComposerEnterAction,
+} from "./composer-enter";

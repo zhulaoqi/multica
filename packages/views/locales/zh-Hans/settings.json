@@ -226,7 +226,7 @@
     "reserved_error": "该快捷键已被浏览器或桌面窗口占用。",
     "send_error": "发送只能使用 Enter 或 Mod + Enter。",
     "unsafe_error": "这个按键会干扰文字输入或基础键盘导航。",
-    "send_enter_hint": "Shift+Enter 可插入段落、继续列表，或在代码块中换行。",
+    "send_enter_hint": "Shift+Enter、Ctrl+Enter 或 ⌘+Enter 可插入段落、继续列表，或在代码块中换行。",
     "categories": {
       "general": "常规",
       "navigation": "导航"
@@ -266,7 +266,7 @@
       },
       "send": {
         "label": "发送",
-        "description": "也用于提交新任务。"
+        "description": "发送评论和聊天消息。新建任务仍用 Ctrl/⌘ + Enter。"
       },
       "goBack": {
         "label": "后退",

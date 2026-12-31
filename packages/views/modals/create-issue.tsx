@@ -54,7 +54,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { Switch } from "@multica/ui/components/ui/switch";
 import { ContentEditor, type ContentEditorRef, TitleEditor, type TitleEditorRef, useFileDropZone, FileDropOverlay, useUploadGate, useComposerSubmit } from "../editor";
 import { useIssueCreateUploads } from "./use-issue-create-uploads";
-import { useShortcut } from "@multica/core/shortcuts";
+import { MOD_ENTER_SHORTCUT, useShortcut } from "@multica/core/shortcuts";
 import { ShortcutKeycaps } from "../common/shortcut-keycaps";
 import { StatusIcon, StatusPicker, PriorityIcon, PriorityPicker, StagePicker, AssigneePicker, StartDatePicker, DueDatePicker, LabelPicker } from "../issues/components";
 import { maxSiblingStage } from "../issues/components/pickers/stage-picker";
@@ -944,7 +944,7 @@ export function ManualCreatePanel({
               tightest. */}
           {sendShortcut ? (
             <ShortcutKeycaps
-              shortcut={sendShortcut}
+              shortcut={MOD_ENTER_SHORTCUT}
               decorative
               className="ml-1 max-sm:hidden"
               keyClassName="border-background/30 bg-background/15 text-primary-foreground shadow-none"
@@ -1027,6 +1027,7 @@ export function ManualCreatePanel({
                 placeholder={t(($) => $.create_issue.description_placeholder)}
                 onUpdate={(md) => setManual({ description: md })}
                 onSubmit={handleSubmit}
+                submitShortcut="mod-enter"
                 onUploadFile={handleUpload}
                 onUploadingChange={uploadGate.onUploadingChange}
                 debounceMs={500}

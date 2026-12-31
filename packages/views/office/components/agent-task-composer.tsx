@@ -7,6 +7,7 @@ import { Textarea } from "@multica/ui/components/ui/textarea";
 import { api, ApiError } from "@multica/core/api";
 import type { Agent } from "@multica/core/types";
 import { useT } from "../../i18n";
+import { handleComposerTextareaKeyDown } from "../../editor/composer-textarea";
 
 export interface AgentTaskComposerProps {
   agent: Agent;
@@ -89,10 +90,13 @@ export function AgentTaskComposer({
         placeholder={t(($) => $.page.interact.task_placeholder)}
         onChange={(event) => setPrompt(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-            event.preventDefault();
-            void submit();
-          }
+          handleComposerTextareaKeyDown(event, {
+            value: prompt,
+            onChange: setPrompt,
+            onSend: () => {
+              void submit();
+            },
+          });
         }}
       />
       {error && (

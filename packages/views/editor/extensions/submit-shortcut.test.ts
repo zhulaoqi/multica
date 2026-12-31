@@ -133,6 +133,23 @@ describe("submit shortcut matching", () => {
       ),
     ).toBe(false);
   });
+
+  it("replays native Enter for Ctrl/Cmd+Enter when plain Enter is Send", () => {
+    expect(
+      shouldReplayNativeEnter(
+        event("Enter", { ctrlKey: true }),
+        createShortcutChord("Enter"),
+        false,
+      ),
+    ).toBe(true);
+    expect(
+      shouldReplayNativeEnter(
+        event("Enter", { metaKey: true }),
+        createShortcutChord("Enter"),
+        false,
+      ),
+    ).toBe(true);
+  });
 });
 
 describe("Send = Enter editor behavior", () => {
@@ -234,5 +251,17 @@ describe("Send = Enter editor behavior", () => {
     expect(submitCount).toBe(1);
     expect(press(editor, event("Enter", { shiftKey: true }))).toBe(true);
     expect(editor.state.doc.firstChild?.textContent).toBe("line\n");
+  });
+
+  it("turns Ctrl+Enter into a newline instead of sending", () => {
+    useShortcutStore.getState().setShortcut("send", createShortcutChord("Enter"));
+    let submitCount = 0;
+    const editor = makeEditor("hello", () => { submitCount += 1; });
+    editors.push(editor);
+    editor.commands.focus("end");
+
+    expect(press(editor, event("Enter", { ctrlKey: true }))).toBe(true);
+    expect(submitCount).toBe(0);
+    expect(editor.state.doc.childCount).toBe(2);
   });
 });

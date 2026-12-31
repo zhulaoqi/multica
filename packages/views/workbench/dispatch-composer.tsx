@@ -21,6 +21,7 @@ import { Spinner } from "@multica/ui/components/ui/spinner";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../i18n";
+import { handleComposerTextareaKeyDown } from "../editor/composer-textarea";
 import { DispatchAttachmentList } from "./dispatch-attachment-list";
 
 const MAX_DISPATCH_TEXT = 4000;
@@ -43,10 +44,9 @@ function mentionToken(mention: ComposerMention): string {
 }
 
 /**
- * The workbench input. Enter sends; Shift+Enter keeps a newline. IME
- * composition (Chinese/Japanese/Korean candidate selection) must never send
- * on the Enter that commits a candidate, so the composer tracks composition
- * both via the DOM flag and a ref for browsers that lag on `isComposing`.
+ * The workbench input. Enter sends; Shift+Enter and Ctrl/Cmd+Enter keep a
+ * newline. IME composition (Chinese/Japanese/Korean candidate selection)
+ * must never send on the Enter that commits a candidate.
  *
  * Files upload before the message is sent; until they finish the send button
  * stays disabled, so a request never reaches the department without the deck
@@ -90,7 +90,6 @@ export function DispatchComposer({
   focusToken?: number;
 }) {
   const { t } = useT("workbench");
-  const composingRef = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [draggingFiles, setDraggingFiles] = useState(false);
@@ -240,17 +239,12 @@ export function DispatchComposer({
         autoFocus
         aria-label={t(($) => $.page.placeholder)}
         className="min-h-16 resize-none border-0 bg-transparent p-1.5 shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
-        onCompositionStart={() => {
-          composingRef.current = true;
-        }}
-        onCompositionEnd={() => {
-          composingRef.current = false;
-        }}
         onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.shiftKey) return;
-          if (composingRef.current || event.nativeEvent.isComposing) return;
-          event.preventDefault();
-          submit();
+          handleComposerTextareaKeyDown(event, {
+            value,
+            onChange,
+            onSend: submit,
+          });
         }}
       />
       <div className="flex items-center justify-between gap-2 px-1">

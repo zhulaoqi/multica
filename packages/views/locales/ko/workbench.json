@@ -7,7 +7,7 @@
     "empty_description": "할 일을 자신의 말로 설명하세요. 알맞은 부서로 전달되고 부서 책임자가 작업으로 나눕니다.",
     "placeholder": "무엇을 해야 하나요?",
     "send": "보내기",
-    "composer_hint": "Enter로 보내기, Shift+Enter로 줄바꿈",
+    "composer_hint": "Enter로 보내기, Shift+Enter 또는 Ctrl+Enter로 줄바꿈",
     "routing": "담당 부서를 찾는 중…",
     "selected_department": "이 부서에만",
     "route_automatically": "부서 자동 선택",

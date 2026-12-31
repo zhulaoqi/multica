@@ -24,6 +24,7 @@ import {
   DialogTrigger,
 } from "@multica/ui/components/ui/dialog";
 import { useT } from "../../i18n";
+import { handleComposerTextareaKeyDown } from "../../editor/composer-textarea";
 import { useWakeupText } from "./wakeup-presentation";
 
 export function WakeupInstructionEditor({
@@ -190,10 +191,14 @@ function InstructionForm({
           setError("");
         }}
         onKeyDown={(event) => {
-          if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            event.currentTarget.form?.requestSubmit();
-          }
+          handleComposerTextareaKeyDown(event, {
+            value,
+            onChange: (next) => {
+              setValue(next);
+              setError("");
+            },
+            onSend: () => event.currentTarget.form?.requestSubmit(),
+          });
         }}
       />
       {error && (

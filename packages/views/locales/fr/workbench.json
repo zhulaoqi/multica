@@ -7,7 +7,7 @@
     "empty_description": "Décrivez le travail avec vos mots. 易研 l'envoie au bon département, dont le responsable le découpe en tâches.",
     "placeholder": "Que faut-il faire ?",
     "send": "Envoyer",
-    "composer_hint": "Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne",
+    "composer_hint": "Entrée pour envoyer, Maj+Entrée ou Ctrl+Entrée pour une nouvelle ligne",
     "routing": "Recherche du bon département…",
     "selected_department": "Ce département uniquement",
     "route_automatically": "Choisir le département automatiquement",

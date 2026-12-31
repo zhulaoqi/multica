@@ -279,12 +279,12 @@ describe("RunConfirmModal", () => {
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
   });
 
-  it("follows a remapped send chord instead of hardcoding ⌘+Enter", async () => {
+  it("does not confirm on plain Enter after send defaults to Enter", async () => {
     useShortcutStore.setState({ overrides: { send: createShortcutChord("Enter") } });
     render(<RunConfirmModal onClose={vi.fn()} data={single} />);
-    fireEvent.keyDown(dialog(), { key: "Enter", metaKey: true });
-    expect(mockUpdate).not.toHaveBeenCalled();
     fireEvent.keyDown(dialog(), { key: "Enter" });
+    expect(mockUpdate).not.toHaveBeenCalled();
+    fireEvent.keyDown(dialog(), { key: "Enter", metaKey: true });
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
   });
 

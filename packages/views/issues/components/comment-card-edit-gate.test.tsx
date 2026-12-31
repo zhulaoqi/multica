@@ -142,7 +142,7 @@ vi.mock("../../editor", async () => ({
           onUpdate?.(e.target.value);
         }}
         onKeyDown={(e) => {
-          if ((e.metaKey || e.ctrlKey) && e.key === "Enter") onSubmit?.();
+          if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey) onSubmit?.();
         }}
       />
     );
@@ -359,7 +359,7 @@ describe("comment edit — upload submit gate", () => {
     startPendingUpload(container);
 
     // Cmd+Enter reaches saveEdit without ever consulting the Save button.
-    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+    fireEvent.keyDown(editor, { key: "Enter" });
     await Promise.resolve();
     expect(onEdit).not.toHaveBeenCalled();
   });

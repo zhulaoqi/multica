@@ -10,7 +10,7 @@ import { useModalStore } from "@multica/core/modals";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { resolvePublicFileUrl } from "@multica/core/workspace/avatar-url";
 import { isImeComposing } from "@multica/core/utils";
-import { getShortcut, shortcutMatchesEvent } from "@multica/core/shortcuts";
+import { MOD_ENTER_SHORTCUT, shortcutMatchesEvent } from "@multica/core/shortcuts";
 import { useLocale, useT, useTimeAgo } from "../../i18n";
 import { agentListOptions, memberListOptions, squadMemberStatusOptions, workspaceKeys } from "@multica/core/workspace/queries";
 import { AppLink, currentPath, useNavigation } from "../../navigation";
@@ -1410,7 +1410,7 @@ function SquadDescriptionEditorBody({
         onKeyDown={(e) => {
           if (e.key === "Escape") { onClose(); return; }
           if (e.defaultPrevented || e.repeat || isImeComposing(e)) return;
-          if (shortcutMatchesEvent(getShortcut("send"), e.nativeEvent)) {
+          if (shortcutMatchesEvent(MOD_ENTER_SHORTCUT, e.nativeEvent)) {
             e.preventDefault();
             void commit();
           }

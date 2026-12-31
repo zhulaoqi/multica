@@ -36,7 +36,7 @@ it("loads instructions only on demand and saves only prompt fields with its edit
   const input = await open();
   expect(input).toHaveValue("Check CI");
   fireEvent.change(input, { target: { value: "Check deployment\nReport failure" } });
-  fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+  fireEvent.keyDown(input, { key: "Enter" });
   await waitFor(() => expect(edit).toHaveBeenCalledWith("issue", "wake", { instruction: "Check deployment\nReport failure", expected_instruction: "Check CI", revision: 2 }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 });
@@ -82,7 +82,7 @@ it("prevents duplicate saves and dismissal while saving", async () => {
   fireEvent.change(input, { target: { value: "new prompt" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled());
-  fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+  fireEvent.keyDown(input, { key: "Enter" });
   expect(edit).toHaveBeenCalledTimes(1);
   expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
   resolve();

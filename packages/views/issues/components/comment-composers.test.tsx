@@ -216,9 +216,11 @@ vi.mock("../../editor", async () => ({
           onUpdate?.(event.target.value);
         }}
         onKeyDown={(event) => {
-          // The editor's Mod+Enter submit shortcut — the path that skips the
-          // send button entirely.
-          if ((event.metaKey || event.ctrlKey) && event.key === "Enter") onSubmit?.();
+          // The editor's Enter submit shortcut — the path that skips the
+          // send button entirely. Modified Enter stays a newline.
+          if (event.key === "Enter" && !event.shiftKey && !event.metaKey && !event.ctrlKey) {
+            onSubmit?.();
+          }
         }}
       />
     );
@@ -703,7 +705,7 @@ describe("comment composers", () => {
     renderCommentInput(onSubmit);
     activateComposer("comment-composer-shell");
     fireEvent.change(screen.getByTestId("editor"), { target: { value: "draft A" } });
-    fireEvent.keyDown(screen.getByTestId("editor"), { key: "Enter", metaKey: true });
+    fireEvent.keyDown(screen.getByTestId("editor"), { key: "Enter" });
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
 
     // Backgrounding the tab fires the visibility flush with unchanged content.
@@ -735,7 +737,7 @@ describe("comment composers", () => {
     activateComposer("comment-composer-shell");
     const editor = screen.getByTestId("editor");
     fireEvent.change(editor, { target: { value: "draft A" } });
-    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+    fireEvent.keyDown(editor, { key: "Enter" });
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
 
     // Still mounted, still typing while the request is in flight.
@@ -763,7 +765,7 @@ describe("comment composers", () => {
     activateComposer("reply-composer-shell");
     const editor = screen.getByTestId("editor");
     fireEvent.change(editor, { target: { value: "reply A" } });
-    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+    fireEvent.keyDown(editor, { key: "Enter" });
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
 
     fireEvent.change(editor, { target: { value: "reply A plus more" } });
@@ -790,7 +792,7 @@ describe("comment composers", () => {
     const view = renderCommentInput(onSubmit);
     activateComposer("comment-composer-shell");
     fireEvent.change(screen.getByTestId("editor"), { target: { value: "draft A" } });
-    fireEvent.keyDown(screen.getByTestId("editor"), { key: "Enter", metaKey: true });
+    fireEvent.keyDown(screen.getByTestId("editor"), { key: "Enter" });
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
 
     view.unmount();
@@ -811,7 +813,7 @@ describe("comment composers", () => {
     const view = renderCommentInput(onSubmit);
     activateComposer("comment-composer-shell");
     fireEvent.change(screen.getByTestId("editor"), { target: { value: "draft A" } });
-    fireEvent.keyDown(screen.getByTestId("editor"), { key: "Enter", metaKey: true });
+    fireEvent.keyDown(screen.getByTestId("editor"), { key: "Enter" });
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
 
     view.unmount();
@@ -1009,7 +1011,7 @@ describe("comment composers — upload submit gate", () => {
     // The shortcut never touches the disabled button — the handler's own
     // re-read of the queue is the only thing standing between this keystroke
     // and a comment posted without its attachment.
-    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+    fireEvent.keyDown(editor, { key: "Enter" });
     await Promise.resolve();
     expect(onSubmit).not.toHaveBeenCalled();
 
@@ -1017,7 +1019,7 @@ describe("comment composers — upload submit gate", () => {
       pending.resolve(uploadAttachment("att-1", "https://cdn.example/att-1.png"));
     });
 
-    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+    fireEvent.keyDown(editor, { key: "Enter" });
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
   });
 
@@ -1043,7 +1045,7 @@ describe("comment composers — upload submit gate", () => {
 
     // The shortcut path bypasses the button — the submit-time re-read of the
     // DRAFT's uploads is the only guard.
-    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+    fireEvent.keyDown(editor, { key: "Enter" });
     await Promise.resolve();
     expect(onSubmit).not.toHaveBeenCalled();
 
@@ -1059,7 +1061,7 @@ describe("comment composers — upload submit gate", () => {
         );
     });
     await waitFor(() => expect(isSendBlocked(getSubmitButton(container))).toBe(false));
-    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+    fireEvent.keyDown(editor, { key: "Enter" });
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
   });
 
@@ -1138,7 +1140,7 @@ describe("comment composers — upload submit gate", () => {
     // The completed upload's link is in the body; the user deletes it. What
     // is not referenced must not ship — deleting really unbinds (MUL-5181).
     fireEvent.change(editor, { target: { value: "keep this, dropped the image" } });
-    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+    fireEvent.keyDown(editor, { key: "Enter" });
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
     expect(onSubmit).toHaveBeenCalledWith("keep this, dropped the image", undefined, undefined, undefined);
@@ -1250,7 +1252,7 @@ describe("comment composers — upload submit gate", () => {
 
     startPendingUpload(container);
 
-    fireEvent.keyDown(editor, { key: "Enter", metaKey: true });
+    fireEvent.keyDown(editor, { key: "Enter" });
     await Promise.resolve();
     expect(onSubmit).not.toHaveBeenCalled();
   });

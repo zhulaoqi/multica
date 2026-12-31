@@ -7,7 +7,7 @@
     "empty_description": "Describe el trabajo con tus palabras. 易研 lo envía al departamento adecuado y su responsable lo divide en tareas.",
     "placeholder": "¿Qué hay que hacer?",
     "send": "Enviar",
-    "composer_hint": "Enter para enviar, Mayús+Enter para una línea nueva",
+    "composer_hint": "Enter para enviar, Mayús+Enter o Ctrl+Enter para una línea nueva",
     "routing": "Buscando el departamento adecuado…",
     "selected_department": "Solo este departamento",
     "route_automatically": "Elegir el departamento automáticamente",

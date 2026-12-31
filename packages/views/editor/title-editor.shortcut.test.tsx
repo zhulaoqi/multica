@@ -38,7 +38,7 @@ describe("TitleEditor send chord (real editor)", () => {
     useShortcutStore.setState({ overrides: {} });
   });
 
-  it("fires onSubmitShortcut on the default Cmd+Enter chord", async () => {
+  it("fires onSubmitShortcut on the Cmd+Enter chord", async () => {
     const onSubmitShortcut = vi.fn();
     render(<TitleEditor defaultValue="A title" onSubmitShortcut={onSubmitShortcut} />);
     await screen.findByText("A title");

@@ -146,11 +146,10 @@ describe("titleShortcutSubmitAllowed", () => {
     ).toBe(true);
   });
 
-  it("refuses plain Enter, which the single-line keymap already owns", () => {
-    // A user may bind `send` to plain Enter for chat. The title must not
-    // inherit it — Enter there means "done", and creating from a half-typed
-    // title is the misfire #5532 removed.
-    expect(titleShortcutSubmitAllowed(createShortcutChord("Enter"))).toBe(false);
+  it("still allows the title chord when send itself is plain Enter", () => {
+    // Chat send is plain Enter. The title still submits on Mod+Enter and
+    // never on a bare Enter — the keymap owns that key (#5532).
+    expect(titleShortcutSubmitAllowed(createShortcutChord("Enter"))).toBe(true);
   });
 
   it("refuses an unbound send action", () => {

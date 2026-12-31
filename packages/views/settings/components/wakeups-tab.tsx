@@ -12,6 +12,7 @@ import { Button } from "@multica/ui/components/ui/button";
 import { Switch } from "@multica/ui/components/ui/switch";
 import { Textarea } from "@multica/ui/components/ui/textarea";
 import { useT } from "../../i18n";
+import { handleComposerTextareaKeyDown } from "../../editor/composer-textarea";
 import { SettingsCard, SettingsRow, SettingsSection, SettingsTab } from "./settings-layout";
 
 const MAX_INSTRUCTION_BYTES = 4000;
@@ -114,10 +115,14 @@ function ChildDoneDefault({ rule, canManage }: { rule: WorkspaceSystemWakeup; ca
               setError("");
             }}
             onKeyDown={(event) => {
-              if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
+              handleComposerTextareaKeyDown(event, {
+                value: instruction,
+                onChange: (next) => {
+                  setInstruction(next);
+                  setError("");
+                },
+                onSend: () => event.currentTarget.form?.requestSubmit(),
+              });
             }}
           />
           {error && (
