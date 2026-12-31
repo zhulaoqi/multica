@@ -632,47 +632,6 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				})
 				h.LarkAPIClient = larkClient
 				dispatchLarkClient = larkClient
-				service.DeliverIntakeCard = func(ctx context.Context, workspaceID, userID, issueID pgtype.UUID, title, text string) error {
-					binding, err := queries.FindLarkOpenIDForUser(ctx, db.FindLarkOpenIDForUserParams{
-						WorkspaceID: workspaceID, MulticaUserID: userID,
-					})
-					if err != nil {
-						return nil
-					}
-					inst, err := installSvc.GetInWorkspace(ctx, binding.InstallationID, workspaceID)
-					if err != nil {
-						return err
-					}
-					secret, err := installSvc.DecryptAppSecret(inst)
-					if err != nil {
-						return err
-					}
-					button := "打开对话"
-					if title == "Agent 不在线" || title == "需要维护" || (title == "已恢复" && strings.Contains(text, "机器")) {
-						button = "去维护"
-					}
-					link := appURLFromEnv()
-					slug := ""
-					if ws, err := queries.GetWorkspace(ctx, workspaceID); err == nil {
-						slug = ws.Slug
-					}
-					if slug != "" {
-						link = strings.TrimRight(link, "/") + "/" + slug + "/intake"
-					}
-					if issueID.Valid {
-						link += "/" + util.UUIDToString(issueID)
-					}
-					if button == "去维护" && slug != "" {
-						link = strings.TrimRight(appURLFromEnv(), "/") + "/" + slug + "/intake?mode=manage"
-					}
-					card, err := lark.IntakeCard(title, text, button, link)
-					if err != nil {
-						return err
-					}
-					return lark.SendPersonalCard(larkClient, ctx, lark.InstallationCredentials{
-						AppID: inst.AppID, AppSecret: secret, TenantKey: inst.TenantKey.String, Region: lark.Region(inst.Region),
-					}, binding.LarkOpenID, card)
-				}
 
 				// Channel-backed store: routes the lark package's DB seams
 				// onto the channel_* tables (MUL-3515). Interface-wired
@@ -834,6 +793,7 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 		slog.Info("lark integration disabled (MULTICA_LARK_SECRET_KEY not set)")
 	}
 	registerFeishuInboxMirror(bus, queries, h)
+	registerIntakeCardDelivery(queries, h)
 	registerDispatchCompletionListener(bus, queries, h.OrgDispatchService, dispatchLarkClient, dispatchLarkInstalls, appURLFromEnv())
 	registerDispatchFailureListener(bus, queries, h.OrgDispatchService, dispatchLarkClient, dispatchLarkInstalls, appURLFromEnv())
 	registerDispatchStartListener(bus, queries, h.OrgDispatchService, dispatchLarkClient, dispatchLarkInstalls, appURLFromEnv())
